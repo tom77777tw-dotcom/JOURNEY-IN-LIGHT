@@ -1,0 +1,2065 @@
+/**
+ * 光的旅程｜性格 × 聖經 × 人生 (JOURNEY IN LIGHT)
+ * 應用程式引擎：Hash 狀態路由、性格探索測驗、四維偏好光譜、分享圖卡匯出、
+ * 每日靈修節奏與筆記、小組討論 CRUD、版權宣告／警語／聯絡站長互動視窗
+ *
+ * Copyright © 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）
+ */
+"use strict";
+
+const APP = document.getElementById("app");
+const toastEl = document.getElementById("toast");
+const navEl = document.getElementById("nav");
+const navBackdrop = document.getElementById("navBackdrop");
+const menuBtn = document.querySelector(".menu-toggle");
+const profileNavLink = document.getElementById("profileNavLink");
+const fontToggleBtn = document.getElementById("fontToggleBtn");
+
+const infoDialog = document.getElementById("infoDialog");
+const dialogTitle = document.getElementById("dialogTitle");
+const dialogBody = document.getElementById("dialogBody");
+const confirmDialog = document.getElementById("confirmDialog");
+const confirmTitle = document.getElementById("confirmTitle");
+const confirmDesc = document.getElementById("confirmDesc");
+const confirmOkBtn = document.getElementById("confirmOkBtn");
+
+const STORE_KEY = SITE_META.storageKey;
+const DRAFT_KEY = SITE_META.draftKey;
+
+const INITIAL_STATE = {
+  type: null,
+  stage: "student",
+  name: "",
+  answers: [],
+  read: {},
+  journal: {},
+  notes: [],
+  prefs: { fontSize: "normal", autoAdvance: true }
+};
+
+const INITIAL_QUIZ = {
+  mode: "intro",
+  idx: 0,
+  answers: [],
+  chosen: null
+};
+
+let state = loadState();
+let quiz = loadDraft();
+let dailyOffset = 0;
+let themeOverride = null; // integer 0..D.length-1 or null
+let discussionSource = "daily";
+let editingNoteId = null;
+let autoAdvanceTimer = null;
+let toastTimer = null;
+let pendingConfirmAction = null;
+
+/* ==========================================================================
+   Storage & Utilities
+   ========================================================================== */
+function clone(obj) {
+  return typeof structuredClone === "function"
+    ? structuredClone(obj)
+    : JSON.parse(JSON.stringify(obj));
+}
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        ...clone(INITIAL_STATE),
+        ...raw,
+        type: raw.type && P[raw.type] ? raw.type : null,
+        stage: STAGES.some((s) => s.id === raw.stage) ? raw.stage : "student",
+        name: typeof raw.name === "string" ? raw.name.slice(0, 30) : "",
+        answers: Array.isArray(raw.answers) ? raw.answers : [],
+        read: raw.read && typeof raw.read === "object" ? raw.read : {},
+        journal: raw.journal && typeof raw.journal === "object" ? raw.journal : {},
+        notes: Array.isArray(raw.notes) ? raw.notes : [],
+        prefs: {
+          fontSize: raw.prefs?.fontSize === "large" ? "large" : "normal",
+          autoAdvance: raw.prefs?.autoAdvance !== false
+        }
+      };
+    }
+  } catch {
+    /* ignore corrupted or blocked storage */
+  }
+  return clone(INITIAL_STATE);
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    showToast("瀏覽器目前無法保存資料，變更僅保留於本次工作階段。");
+    return false;
+  }
+}
+
+function loadDraft() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        mode: ["intro", "test", "direct", "stage"].includes(raw.mode) ? raw.mode : "intro",
+        idx: Number.isInteger(raw.idx) && raw.idx >= 0 && raw.idx < QUESTIONS.length ? raw.idx : 0,
+        answers: Array.isArray(raw.answers) ? raw.answers : [],
+        chosen: raw.chosen && P[raw.chosen] ? raw.chosen : null
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return clone(INITIAL_QUIZ);
+}
+
+function saveDraft() {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(quiz));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearDraft() {
+  quiz = clone(INITIAL_QUIZ);
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3600);
+}
+
+function applyFontPreference() {
+  const isLarge = state.prefs.fontSize === "large";
+  if (isLarge) {
+    document.documentElement.dataset.font = "large";
+  } else {
+    delete document.documentElement.dataset.font;
+  }
+  if (fontToggleBtn) {
+    fontToggleBtn.setAttribute("aria-pressed", String(isLarge));
+    fontToggleBtn.title = isLarge ? "切換回標準字體" : "切換舒適大字閱讀模式";
+    const textEl = fontToggleBtn.querySelector(".tool-text");
+    if (textEl) textEl.textContent = isLarge ? "標準" : "大字";
+  }
+}
+
+function getStage(id = state.stage) {
+  return STAGES.find((s) => s.id === id) || STAGES[0];
+}
+
+function getProfile(type = state.type) {
+  return type && P[type] ? P[type] : null;
+}
+
+function mailtoHref(subject = SITE_META.contactSubject) {
+  return `mailto:${SITE_META.contactEmail}?subject=${encodeURIComponent(subject)}`;
+}
+
+function keyDate(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function parseKeyDate(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || "");
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0, 0);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function dateFromOffset(offset = 0) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+function dayVerse(offset = 0) {
+  const date = dateFromOffset(offset);
+  const n = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
+  const index = ((n % D.length) + D.length) % D.length;
+  return { d: D[index], index, key: keyDate(date), date };
+}
+
+function activeDevotional() {
+  const base = dayVerse(dailyOffset);
+  if (themeOverride !== null && Number.isInteger(themeOverride) && D[themeOverride]) {
+    return {
+      d: D[themeOverride],
+      index: themeOverride,
+      key: base.key,
+      date: base.date,
+      isCustomTheme: true
+    };
+  }
+  return { ...base, isCustomTheme: false };
+}
+
+function formatDate(d) {
+  return new Intl.DateTimeFormat("zh-TW", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long"
+  }).format(d);
+}
+
+function formatShortWeekday(d) {
+  return new Intl.DateTimeFormat("zh-TW", { weekday: "narrow" }).format(d);
+}
+
+function bibleUrl(d) {
+  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(d.query)}&version=CUV`;
+}
+
+function verseLinkHtml(d) {
+  return `<a class="verse-link" href="${bibleUrl(d)}" target="_blank" rel="noopener noreferrer">閱讀完整經文（Bible Gateway 中文和合本）↗</a>`;
+}
+
+function noteId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function btn(label, action, css = "", extra = "") {
+  return `<button type="button" class="btn ${css}" data-action="${action}" ${extra}>${label}</button>`;
+}
+
+function linkBtn(label, hash, css = "") {
+  return `<a class="btn ${css}" href="#${hash}">${label}</a>`;
+}
+
+function pageHead(eyebrow, title, desc) {
+  return `
+    <div class="page-head">
+      <div class="eyebrow">${eyebrow}</div>
+      <h1>${title}</h1>
+      <p>${desc}</p>
+    </div>`;
+}
+
+/* ==========================================================================
+   Hash State Routing
+   ========================================================================== */
+function parseRoute() {
+  const raw = location.hash.replace(/^#/, "");
+  if (!raw) return { page: "home", sub: "", param: "", query: new URLSearchParams() };
+  const qIdx = raw.indexOf("?");
+  const pathPart = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+  const query = new URLSearchParams(qIdx >= 0 ? raw.slice(qIdx + 1) : "");
+  const parts = pathPart.split("/").filter(Boolean);
+  let page = parts[0] || "home";
+  if (!["home", "explore", "result", "daily", "discuss"].includes(page)) page = "home";
+  return { page, sub: parts[1] || "", param: parts[2] || "", query };
+}
+
+function navigate(hash, { replace = false, resetScroll = true } = {}) {
+  clearTimeout(autoAdvanceTimer);
+  const target = `#${hash}`;
+  if (location.hash === target) {
+    render();
+    if (resetScroll) window.scrollTo({ top: 0 });
+    return;
+  }
+  if (replace) {
+    history.replaceState(null, "", target);
+    render();
+    if (resetScroll) window.scrollTo({ top: 0 });
+  } else {
+    location.hash = hash;
+  }
+}
+
+function syncRouteToExploreQuiz() {
+  const route = parseRoute();
+  if (route.page !== "explore") return;
+  if (route.sub === "quiz") {
+    const num = parseInt(route.param, 10);
+    if (Number.isInteger(num) && num >= 1 && num <= QUESTIONS.length) {
+      quiz.mode = "test";
+      quiz.idx = num - 1;
+      saveDraft();
+    }
+  } else if (route.sub === "direct") {
+    quiz.mode = "direct";
+    saveDraft();
+  } else if (route.sub === "stage" && quiz.chosen && P[quiz.chosen]) {
+    quiz.mode = "stage";
+    saveDraft();
+  } else if (!route.sub && quiz.mode !== "intro") {
+    quiz.mode = "intro";
+    saveDraft();
+  }
+}
+
+function syncDailyFromQuery(query) {
+  const themeParam = query.get("theme");
+  if (themeParam !== null && /^\d+$/.test(themeParam)) {
+    const idx = Number(themeParam);
+    if (idx >= 0 && idx < D.length) themeOverride = idx;
+  }
+  const dayParam = query.get("day");
+  if (dayParam) {
+    const parsed = parseKeyDate(dayParam);
+    if (parsed) {
+      const today = dateFromOffset(0);
+      const diff = Math.round((parsed.getTime() - today.getTime()) / 864e5);
+      if (diff <= 0 && diff >= -3650) {
+        dailyOffset = diff;
+        if (themeParam === null) themeOverride = null;
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   Computation Helpers
+   ========================================================================== */
+function computeType(answers = quiz.answers) {
+  const count = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  for (const x of answers) if (x in count) count[x]++;
+  return ["EI", "SN", "TF", "JP"]
+    .map((pair) => (count[pair[0]] >= count[pair[1]] ? pair[0] : pair[1]))
+    .join("");
+}
+
+function computeBreakdown(answers = state.answers) {
+  if (!Array.isArray(answers) || answers.length < QUESTIONS.length) return null;
+  const count = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  let valid = 0;
+  for (const x of answers) {
+    if (x in count) {
+      count[x]++;
+      valid++;
+    }
+  }
+  if (valid < QUESTIONS.length) return null;
+  return DIMENSIONS.map((dim) => {
+    const lc = count[dim.left.code];
+    const rc = count[dim.right.code];
+    const total = lc + rc || 1;
+    const leftPct = Math.round((lc / total) * 100);
+    const rightPct = 100 - leftPct;
+    return {
+      ...dim,
+      leftCount: lc,
+      rightCount: rc,
+      leftPct,
+      rightPct,
+      dominant: lc >= rc ? dim.left.code : dim.right.code
+    };
+  });
+}
+
+function computeStats() {
+  const today = keyDate();
+  let streak = 0;
+  let offset = state.read[today] ? 0 : -1;
+  while (state.read[keyDate(dateFromOffset(offset))]) {
+    streak++;
+    offset--;
+    if (streak > 3650) break;
+  }
+  const total = Object.values(state.read).filter(Boolean).length;
+  return { total, streak };
+}
+
+function stageCardsHtml(selected, action) {
+  return `
+    <div class="stage-grid">
+      ${STAGES.map((s) => `
+        <button type="button" class="stage-card ${selected === s.id ? "active" : ""}" data-action="${action}" data-stage="${s.id}" ${selected ? `aria-pressed="${selected === s.id}"` : ""}>
+          <span class="stage-symbol" aria-hidden="true">${s.icon}</span>
+          <strong>${esc(s.name)}</strong>
+          <span class="stage-theme">${esc(s.theme)}</span>
+          <span class="stage-desc">${esc(s.desc)}</span>
+        </button>`).join("")}
+    </div>`;
+}
+
+/* ==========================================================================
+   Views
+   ========================================================================== */
+function viewHome() {
+  const { d } = dayVerse(0);
+  const hasProfile = Boolean(getProfile());
+  const p = getProfile();
+  const st = getStage();
+
+  const welcomeRibbon = hasProfile
+    ? `
+      <div class="welcome-ribbon">
+        <div>
+          <strong>歡迎回來${state.name ? `，${esc(state.name)}` : ""}！</strong>
+          <p>你目前的導讀設定為 <strong>${esc(state.type)}・${esc(p[0])}</strong>（${esc(st.name)}）</p>
+        </div>
+        <div class="btns">
+          ${linkBtn("繼續查看我的導讀", "result", "small-btn")}
+          ${linkBtn("今日靈修打卡", "daily", "secondary small-btn")}
+        </div>
+      </div>`
+    : "";
+
+  return `
+    <div class="container">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">性格 × 聖經 × 人生</div>
+          <h1>認識自己，<br>在光中成長。</h1>
+          <p class="lead">每一種性格都有獨特的生命故事。透過性格探索與聖經導讀，在人生不同的季節，學習認識自己、愛人，也更親近神。</p>
+          <div class="btns">
+            ${linkBtn(hasProfile ? "查看我的導讀" : "開始性格探索", hasProfile ? "result" : "explore")}
+            ${linkBtn("讀今日經文", "daily", "secondary")}
+          </div>
+          <div class="hero-benefits">
+            <span>20 道自我探索題</span>
+            <span>16 種生命稱號</span>
+            <span>4 個人生階段</span>
+            <span>24 則每日靈修</span>
+          </div>
+        </div>
+        <div class="hero-media">
+          <picture>
+            <source srcset="assets/hero-main.webp" type="image/webp">
+            <img src="assets/hero-main.jpg" alt="晨光灑落在打開的聖經與橄欖枝上" width="1440" height="810" decoding="async" fetchpriority="high">
+          </picture>
+          <div class="quote-overlay">
+            <p>「你的話是我腳前的燈，是我路上的光。」</p>
+            <small>詩篇 119:105（中文和合本）</small>
+          </div>
+        </div>
+      </section>
+
+      ${welcomeRibbon}
+
+      <section class="section" style="padding-top:12px">
+        <div class="home-grid">
+          <article class="card verse-home">
+            <div class="verse-home-header">
+              <div class="eyebrow">今日經文</div>
+              <time datetime="${keyDate()}">${new Intl.DateTimeFormat("zh-TW", { month: "long", day: "numeric", weekday: "short" }).format(new Date())}</time>
+            </div>
+            <blockquote>「${esc(d.verse)}」</blockquote>
+            <p class="verse-home-ref">${esc(d.ref)} · ${esc(d.title)}</p>
+            <div class="btns">
+              ${linkBtn("開始今日靈修", "daily", "light")}
+              ${btn("分享經文", "shareToday", "on-dark")}
+            </div>
+          </article>
+
+          <article class="card quick-guide">
+            <div class="eyebrow">陪你一起</div>
+            <h2>讓讀經進入生活</h2>
+            <div class="steps">
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">✦</div>
+                <div>
+                  <h3>認識我的性格偏好</h3>
+                  <p>透過 20 道日常情境，看見四維偏好光譜、優勢與成長提醒。</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">▤</div>
+                <div>
+                  <h3>讀一段貼近此刻的經文</h3>
+                  <p>依人生階段切換導讀，將真理與學業、工作、家庭及傳承連結。</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">♡</div>
+                <div>
+                  <h3>記下領受與小組同行</h3>
+                  <p>在每日靈修留下紀錄，還能匯出精美的導讀圖卡或分享討論題。</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:8px">
+        <div class="section-title">
+          <div>
+            <div class="eyebrow">生命的季節</div>
+            <h2>你現在走到哪個階段？</h2>
+            <p>選擇最貼近此刻處境的階段，導讀內容與實踐建議會隨你的需要調整。</p>
+          </div>
+          <a href="#explore">前往性格探索 →</a>
+        </div>
+        ${stageCardsHtml(hasProfile ? state.stage : null, "homeStage")}
+      </section>
+    </div>`;
+}
+
+function renderStepper(activeStep) {
+  const items = [
+    { num: 1, label: "稱呼與方式" },
+    { num: 2, label: quiz.mode === "direct" ? "選擇類型" : "20 題探索" },
+    { num: 3, label: "人生階段" }
+  ];
+  return `
+    <div class="stepper" aria-label="探索步驟">
+      ${items.map((item, i) => `
+        <span class="stepper-item ${activeStep === item.num ? "active" : activeStep > item.num ? "done" : ""}">
+          <span class="stepper-num">${activeStep > item.num ? "✓" : item.num}</span>
+          <span>${item.label}</span>
+        </span>
+        ${i < items.length - 1 ? `<span class="stepper-sep" aria-hidden="true"></span>` : ""}
+      `).join("")}
+    </div>`;
+}
+
+function dimSidebarHtml() {
+  return `
+    <aside class="card side-card">
+      <div class="eyebrow">探索說明</div>
+      <h3>四個偏好面向</h3>
+      ${DIMENSIONS.map((d) => `
+        <div class="dimension">
+          <span class="dim-letter">${d.badge}</span>
+          <div class="dim-desc">
+            <strong>${d.title}</strong>
+            ${d.summary}
+          </div>
+        </div>`).join("")}
+      <div class="callout">
+        沒有比較屬靈或比較好的類型。此為非正式自我反思工具，<strong>非 MBTI® 官方心理測評或醫療診斷</strong>。
+        <button type="button" class="inline-text-link" data-open-legal="disclaimer">查看完整警語</button>
+      </div>
+    </aside>`;
+}
+
+function viewExplore() {
+  let content = "";
+
+  if (quiz.mode === "intro") {
+    content = `
+      ${renderStepper(1)}
+      <h2>找到你的生命稱號</h2>
+      <p class="description">請選擇「平常比較自然的自己」，而不是理想中的自己。沒有標準答案，兩種選項都值得被尊重與理解。</p>
+      <div class="intro-meta">
+        <span>約 3–5 分鐘</span>
+        <span>20 題生活情境</span>
+        <span>四維偏好光譜</span>
+        <span>完全本機運算</span>
+      </div>
+      <div style="margin:18px 0 24px">
+        <label class="form-label" for="name">你的稱呼（選填，僅用於本機顯示與分享圖卡）</label>
+        <input class="field" id="name" maxlength="30" placeholder="例如：小恩" value="${esc(state.name)}" autocomplete="nickname">
+      </div>
+      <div class="btns">
+        ${btn("開始 20 題探索", "startQuiz")}
+        ${btn("我已知道 MBTI 類型", "directType", "secondary")}
+      </div>
+      ${getProfile() ? `<div class="callout">你目前已儲存 <strong>${esc(state.type)}・${esc(getProfile()[0])}</strong> 的結果。${linkBtn("查看上次導讀", "result", "ghost small-btn")}</div>` : ""}`;
+  } else if (quiz.mode === "test") {
+    const q = QUESTIONS[quiz.idx];
+    const answer = quiz.answers[quiz.idx];
+    const answeredCount = quiz.answers.filter(Boolean).length;
+    const pct = Math.round((answeredCount / QUESTIONS.length) * 100);
+    content = `
+      ${renderStepper(2)}
+      <div class="quiz-controls-row">
+        <span style="font-size:.88rem;font-weight:700;color:var(--forest)">第 ${quiz.idx + 1} 題 / 共 ${QUESTIONS.length} 題（已完成 ${answeredCount} 題）</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="autoAdvanceToggle" ${state.prefs.autoAdvance ? "checked" : ""}>
+          <span>選答後自動下一題</span>
+        </label>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuenow="${answeredCount}" aria-valuemax="${QUESTIONS.length}" aria-valuemin="0" aria-label="測驗完成進度 ${pct}%">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+      <h2 class="question">${esc(q[1])}</h2>
+      <div class="options" role="group" aria-label="回答選項">
+        ${[0, 1].map((i) => {
+          const code = q[4 + i];
+          const selected = answer === code;
+          return `
+            <button type="button" class="option ${selected ? "selected" : ""}" data-action="answer" data-choice="${code}" aria-pressed="${selected}">
+              <span class="letter">${["A", "B"][i]}</span>
+              <span>${esc(q[2 + i])}</span>
+            </button>`;
+        }).join("")}
+      </div>
+      <div class="quiz-actions">
+        ${btn(quiz.idx === 0 ? "回到介紹" : "← 上一題", "prevQuestion", "secondary")}
+        ${btn(quiz.idx === QUESTIONS.length - 1 ? "完成並選階段 →" : "下一題 →", "nextQuestion", "", answer ? "" : "disabled")}
+      </div>
+      <p class="kbd-hint">鍵盤捷徑：<kbd>A</kbd> / <kbd>1</kbd> 選 A，<kbd>B</kbd> / <kbd>2</kbd> 選 B，<kbd>←</kbd> 上一題，<kbd>→</kbd> 下一題</p>`;
+  } else if (quiz.mode === "direct") {
+    content = `
+      ${renderStepper(2)}
+      <h2>選擇你的 MBTI 類型</h2>
+      <p class="description">如果你已經知道自己的性格偏好類型，可以直接點選查看相應的生命稱號與聖經導讀。</p>
+      <div class="type-grid">
+        ${Object.entries(P).map(([type, p]) => `
+          <button type="button" class="type-selector ${quiz.chosen === type ? "chosen" : ""}" data-action="pickType" data-type="${type}" aria-pressed="${quiz.chosen === type}">
+            <strong>${type}</strong>
+            <span>${esc(p[0])}</span>
+          </button>`).join("")}
+      </div>
+      <div class="quiz-actions">
+        ${btn("← 返回", "backIntro", "secondary")}
+        ${btn("選擇人生階段 →", "directNext", "", quiz.chosen ? "" : "disabled")}
+      </div>`;
+  } else if (quiz.mode === "stage") {
+    const chosenProfile = P[quiz.chosen];
+    content = `
+      ${renderStepper(3)}
+      <div class="tag gold">${esc(quiz.chosen)} · ${esc(chosenProfile[0])}</div>
+      <h2 style="margin-top:12px">選擇你此刻的生命階段</h2>
+      <p class="description">這不是年齡限制，請選擇最貼近當下生活狀態的季節，完成後仍可隨時自由切換。</p>
+      <div class="life-options">
+        ${STAGES.map((s) => `
+          <button type="button" class="stage-card ${state.stage === s.id ? "active" : ""}" data-action="quizStage" data-stage="${s.id}" aria-pressed="${state.stage === s.id}">
+            <span class="stage-symbol" aria-hidden="true">${s.icon}</span>
+            <strong>${esc(s.name)}</strong>
+            <span class="stage-theme">${esc(s.theme)}</span>
+            <span class="stage-desc">${esc(s.desc)}</span>
+          </button>`).join("")}
+      </div>
+      <div class="quiz-actions">
+        ${btn("← 重新探索", "backIntro", "secondary")}
+        ${btn("查看我的專屬導讀 →", "finishQuiz")}
+      </div>`;
+  }
+
+  return `
+    <div class="container">
+      ${pageHead("認識自己", "性格探索", "以四個偏好面向作為自我反思的起點，在溫和、無標籤的氛圍中，看見可以持續操練的生命方向。")}
+      <div class="explore-layout">
+        <section class="card quiz-card">${content}</section>
+        ${dimSidebarHtml()}
+      </div>
+    </div>`;
+}
+
+function resolveResultContext(query) {
+  const qType = (query.get("type") || "").toUpperCase();
+  const qStage = query.get("stage") || "";
+  const qName = (query.get("name") || "").trim().slice(0, 30);
+
+  if (qType && P[qType]) {
+    const isExactOwn =
+      state.type === qType &&
+      (!qStage || state.stage === qStage) &&
+      (!qName || state.name === qName);
+    return {
+      isSharedPreview: !isExactOwn,
+      type: qType,
+      stageId: STAGES.some((s) => s.id === qStage) ? qStage : state.stage,
+      name: qName,
+      answers: state.type === qType ? state.answers : []
+    };
+  }
+
+  return {
+    isSharedPreview: false,
+    type: state.type,
+    stageId: state.stage,
+    name: state.name,
+    answers: state.answers
+  };
+}
+
+function viewResult(query) {
+  const ctx = resolveResultContext(query);
+  const p = getProfile(ctx.type);
+  if (!p) {
+    return `
+      <div class="container">
+        ${pageHead("我的導讀", "找到你的專屬導讀", "先完成 20 題自我探索，或直接選擇已知的性格類型，即可開啟你的生命稱號與個人化經文。")}
+        <div class="empty" style="margin:10px 0 48px">
+          <h2 style="font-size:1.55rem;margin-bottom:10px">尚未建立你的性格結果</h2>
+          <p class="muted" style="margin-bottom:22px">只需 3–5 分鐘，即可在這個季節收到一份貼近自己的聖經導讀。</p>
+          ${linkBtn("開始性格探索", "explore")}
+        </div>
+      </div>`;
+  }
+
+  const d = D[p[4]];
+  const s = getStage(ctx.stageId);
+  const si = STAGES.indexOf(s);
+  const tailored = p[7][si];
+  const sd = D[tailored[0]];
+  const displayName = ctx.name ? `${esc(ctx.name)}，` : "";
+  const breakdown = computeBreakdown(ctx.answers);
+
+  const sharedBanner = ctx.isSharedPreview
+    ? `
+      <div class="shared-banner">
+        <div>
+          <strong>你正在檢視一份分享的導讀（${esc(ctx.type)} · ${esc(p[0])}）</strong>
+          <div style="font-size:.86rem">這不會覆蓋你原本的本機紀錄；你也可以套用或重新探索自己的結果。</div>
+        </div>
+        <div class="btns">
+          ${btn("套用為我的導讀", "applyShared", "small-btn", `data-type="${esc(ctx.type)}" data-stage="${esc(s.id)}" data-name="${esc(ctx.name)}"`)}
+          ${linkBtn("開始我自己的探索", "explore", "secondary small-btn")}
+        </div>
+      </div>`
+    : "";
+
+  const spectrumHtml = breakdown
+    ? `
+      <section class="card spectrum-card">
+        <div class="eyebrow">偏好分布</div>
+        <h2 style="font-size:1.45rem;margin:8px 0 4px">你的四維偏好光譜</h2>
+        <p class="muted" style="margin:0;font-size:.9rem">依本次 20 題作答計算（每個面向各 5 題）。比例靠近中間表示你常會視處境靈活調整，並無優劣之分。</p>
+        <div class="spectrum-grid">
+          ${breakdown.map((ax) => `
+            <div class="axis-row">
+              <div class="axis-labels">
+                <span class="axis-pole ${ax.dominant === ax.left.code ? "dominant" : ""}">${ax.left.code} ${ax.left.label} ${ax.leftPct}%</span>
+                <span class="axis-pole ${ax.dominant === ax.right.code ? "dominant" : ""}">${ax.rightPct}% ${ax.right.label} ${ax.right.code}</span>
+              </div>
+              <div class="axis-track" role="img" aria-label="${ax.title}：${ax.left.label} ${ax.leftPct}%，${ax.right.label} ${ax.rightPct}%">
+                <div class="axis-fill-left" style="width:${ax.leftPct}%"></div>
+                <div class="axis-fill-right" style="width:${ax.rightPct}%"></div>
+              </div>
+              <div class="axis-note">${ax.title}（${ax.leftCount} : ${ax.rightCount}）</div>
+            </div>`).join("")}
+        </div>
+      </section>`
+    : `
+      <div class="callout" style="margin:0 0 22px">
+        目前為直接選擇的類型，若想查看專屬的<strong>四維偏好百分比光譜</strong>，隨時可以點擊上方「重新探索」完成 20 題情境問答。
+      </div>`;
+
+  return `
+    <div class="container">
+      ${sharedBanner}
+      <section class="result-hero">
+        <div>
+          <div class="eyebrow">${ctx.isSharedPreview ? "分享預覽" : "你的生命稱號"}</div>
+          <h1>${displayName}${esc(p[0])}</h1>
+          <p>${esc(p[1])}</p>
+          <div class="btns">
+            ${btn("下載導讀圖卡 (.png)", "exportCard", "light")}
+            ${btn("複製專屬連結", "copyResultLink", "on-dark")}
+            ${btn("分享文字導讀", "shareResult", "on-dark")}
+          </div>
+        </div>
+        <div class="type-mark">
+          <strong>${esc(ctx.type)}</strong>
+          <span>${esc(s.name)}</span>
+        </div>
+      </section>
+
+      <div class="result-toolbar">
+        ${btn("列印／另存 PDF", "printPage", "secondary small-btn")}
+        ${btn("重新探索", "resetQuiz", "secondary small-btn")}
+        ${btn("帶去一起討論", "discussResult", "secondary small-btn")}
+        <button type="button" class="btn ghost small-btn" data-open-legal="disclaimer">ⓘ 非正式測驗警語</button>
+      </div>
+
+      ${spectrumHtml}
+
+      <div class="result-grid">
+        <article class="card">
+          <div class="eyebrow">性格反思</div>
+          <h2 style="font-size:1.52rem;margin:8px 0 6px">認識你的生命特質</h2>
+          <div class="list-item">
+            <strong>你可能的優勢</strong>
+            <p>${esc(p[2])}</p>
+          </div>
+          <div class="list-item">
+            <strong>成長的提醒</strong>
+            <p>${esc(p[3])}</p>
+          </div>
+          <div class="list-item">
+            <strong>信仰中的方向</strong>
+            <p>${esc(p[5])}</p>
+          </div>
+          <div class="callout">
+            <strong>提醒：</strong>生命稱號只是自我反思的比喻，不是聖經對 MBTI 的分類，也不代表神的呼召或屬靈成熟程度。
+          </div>
+        </article>
+
+        <article class="card scripture-card">
+          <div class="eyebrow">核心導讀經文</div>
+          <blockquote>「${esc(d.verse)}」</blockquote>
+          <p class="reference">${esc(d.ref)} · ${esc(d.title)}</p>
+          <p class="muted">${esc(d.thought)}</p>
+          ${verseLinkHtml(d)}
+          <div class="list-item">
+            <strong>個人默想問題</strong>
+            <p>${esc(p[6])}</p>
+          </div>
+        </article>
+      </div>
+
+      <section class="stage-guide">
+        <div class="section-title">
+          <div>
+            <div class="eyebrow">人生階段導讀</div>
+            <h2>在每個季節活出信仰</h2>
+            <p>切換不同人生階段，讀出貼近此刻處境的提醒、本週實踐與對應經文。</p>
+          </div>
+        </div>
+        ${stageCardsHtml(s.id, "resultStage")}
+        <div class="stage-panel">
+          <article class="card">
+            <div class="tag">${esc(s.icon)} ${esc(s.name)} · ${esc(s.theme)}</div>
+            <h2>當下的生命態度</h2>
+            <p class="body">${esc(tailored[1])}</p>
+            <div class="practice-box">
+              <h3>本週實踐</h3>
+              <p>${esc(s.practice)}</p>
+            </div>
+            <div class="list-item">
+              <strong>一起反思</strong>
+              <p>${esc(s.question)}</p>
+            </div>
+            <div class="btns" style="margin-top:20px">
+              ${btn("分享此階段導讀", "shareStage", "secondary")}
+              ${btn("前往小組討論 →", "discussResult")}
+            </div>
+          </article>
+
+          <article class="card scripture-card">
+            <div class="eyebrow">這個季節的經文</div>
+            <blockquote>「${esc(sd.verse)}」</blockquote>
+            <p class="reference">${esc(sd.ref)} · ${esc(sd.title)}</p>
+            <p class="muted">${esc(sd.thought)}</p>
+            ${verseLinkHtml(sd)}
+            <div class="list-item">
+              <strong>今日可以做</strong>
+              <p>${esc(sd.act)}</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <details class="drawer">
+        <summary>瀏覽全部 16 種生命稱號與性格類型</summary>
+        <div class="drawer-body">
+          <div class="drawer-type-grid">
+            ${Object.entries(P).map(([code, item]) => `
+              <button type="button" class="mini-type-btn ${code === ctx.type ? "current" : ""}" data-action="previewType" data-type="${code}">
+                <strong>${code}</strong>
+                <span>${esc(item[0])}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+      </details>
+    </div>`;
+}
+
+function viewDaily() {
+  const active = activeDevotional();
+  const { d, date, key, index, isCustomTheme } = active;
+  const st = computeStats();
+  const saved = state.journal[key] || "";
+  const isRead = Boolean(state.read[key]);
+
+  // 7-day reading rhythm strip (6 days ago -> today)
+  const rhythmDays = [];
+  for (let i = -6; i <= 0; i++) {
+    const dt = dateFromOffset(i);
+    const dk = keyDate(dt);
+    const done = Boolean(state.read[dk]);
+    const isSelected = !isCustomTheme && i === dailyOffset;
+    rhythmDays.push(`
+      <button type="button" class="rhythm-day ${done ? "done" : ""} ${isSelected ? "current" : ""}" data-action="jumpOffset" data-offset="${i}" aria-label="${formatDate(dt)}${done ? "（已完成）" : "（未完成）"}">
+        <span>${i === 0 ? "今" : formatShortWeekday(dt)}</span>
+        <span class="dot">${done ? "✓" : dt.getDate()}</span>
+      </button>`);
+  }
+
+  return `
+    <div class="container">
+      ${pageHead("每日靈修", "今日與神同行", "每天一段經文，一個默想，一個可以實踐的小行動。也可以自由瀏覽全部 24 則靈修主題或回顧過往紀錄。")}
+      <div class="daily-layout">
+        <article class="card daily-verse">
+          <div class="daily-datebar">
+            <button type="button" class="date-button" data-action="dayPrev" aria-label="前一天">‹</button>
+            <div class="daily-date">
+              ${formatDate(date)}${dailyOffset === 0 ? " · 今天" : ""}
+              ${isCustomTheme ? `<div style="margin-top:4px"><span class="tag gold">自選主題 #${index + 1}</span></div>` : ""}
+            </div>
+            <button type="button" class="date-button" data-action="dayNext" aria-label="後一天" ${dailyOffset === 0 && !isCustomTheme ? "disabled" : ""}>›</button>
+          </div>
+          ${dailyOffset < 0 || isCustomTheme ? `<div style="margin-bottom:12px">${btn("返回今日經文", "dayToday", "ghost small-btn")}</div>` : ""}
+          <div class="eyebrow">靈修主題 ${index + 1} / ${D.length}</div>
+          <h2>${esc(d.title)}</h2>
+          <blockquote>「${esc(d.verse)}」</blockquote>
+          <p class="reference">${esc(d.ref)} <small>（中文和合本經文摘錄）</small></p>
+          ${verseLinkHtml(d)}
+          <div class="reflection">
+            <h3>導讀默想</h3>
+            <p>${esc(d.thought)}</p>
+          </div>
+          <div class="list-item">
+            <strong>今日反思</strong>
+            <p>${esc(d.q)}</p>
+          </div>
+          <div class="list-item">
+            <strong>今日小行動</strong>
+            <p>${esc(d.act)}</p>
+          </div>
+          <div class="btns" style="margin-top:24px">
+            ${btn("分享經文與反思", "shareDaily", "secondary")}
+            ${btn("帶去一起討論 →", "discussDaily")}
+          </div>
+        </article>
+
+        <aside class="daily-aside">
+          <section class="card">
+            <h3 style="margin-bottom:4px;font-family:var(--font-serif)">我的讀經節奏</h3>
+            <div class="stats">
+              <div class="stat">
+                <strong>${st.streak}</strong>
+                <span>連續讀經天數</span>
+              </div>
+              <div class="stat">
+                <strong>${st.total}</strong>
+                <span>累計完成</span>
+              </div>
+            </div>
+            <div class="rhythm-strip" aria-label="近七日讀經紀錄">
+              ${rhythmDays.join("")}
+            </div>
+            <div class="read-status ${isRead ? "" : "not"}">${isRead ? "✓ 已完成這一天的讀經" : "尚未標記這一天完成"}</div>
+            ${btn(isRead ? "取消完成標記" : "標記這一天已完成", "toggleRead", isRead ? "secondary" : "", 'style="width:100%"')}
+          </section>
+
+          <section class="card">
+            <h3 style="margin-bottom:6px;font-family:var(--font-serif)">我的靈修筆記</h3>
+            <p class="muted" style="font-size:.89rem;margin-bottom:10px">把領受、祈禱或感恩寫下來。筆記只保存在此瀏覽器，不會上傳。</p>
+            <label class="form-label" for="journal" style="margin-top:6px">今日領受（${key}）</label>
+            <textarea id="journal" class="field" maxlength="3000" placeholder="這段經文對今天的我說了什麼？">${esc(saved)}</textarea>
+            <div class="char-counter-row">
+              <span>${saved ? "已儲存此日筆記" : "尚未儲存筆記"}</span>
+              <span id="journalCount">${saved.length} / 3000</span>
+            </div>
+            <div class="btns" style="margin-top:12px">
+              ${btn("儲存筆記", "saveJournal")}
+              ${btn("分享筆記", "shareJournal", "secondary")}
+            </div>
+            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+              ${btn("匯出全部紀錄 (.txt)", "exportBackup", "ghost small-btn", 'style="width:100%"')}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <details class="drawer" ${isCustomTheme ? "open" : ""}>
+        <summary>瀏覽全部 ${D.length} 則靈修主題</summary>
+        <div class="drawer-body">
+          <div class="theme-index-grid">
+            ${D.map((item, idx) => `
+              <button type="button" class="theme-chip ${idx === index ? "active" : ""}" data-action="pickTheme" data-index="${idx}">
+                <strong>${idx + 1}. ${esc(item.title)}</strong>
+                <small>${esc(item.ref)}</small>
+              </button>`).join("")}
+          </div>
+        </div>
+      </details>
+    </div>`;
+}
+
+function getTopic() {
+  const { d, key } = activeDevotional();
+  if (discussionSource === "result" && getProfile()) {
+    const p = getProfile();
+    const s = getStage();
+    const si = STAGES.indexOf(s);
+    const sd = D[p[7][si][0]];
+    return {
+      title: `${state.type} ${p[0]}・${s.name}`,
+      ref: sd.ref,
+      verse: sd.verse,
+      question: s.question,
+      extra: p[6],
+      thought: p[7][si][1]
+    };
+  }
+  return {
+    title: d.title,
+    ref: d.ref,
+    verse: d.verse,
+    question: d.q,
+    extra: "這段經文在你目前的人生階段有什麼具體應用？",
+    thought: d.thought,
+    key
+  };
+}
+
+function viewDiscuss() {
+  if (discussionSource === "result" && !getProfile()) discussionSource = "daily";
+  const t = getTopic();
+  const stageSwitcher = discussionSource === "result" && getProfile()
+    ? `
+      <div class="stage-pills" role="group" aria-label="切換討論人生階段">
+        ${STAGES.map((s) => `
+          <button type="button" class="stage-pill ${state.stage === s.id ? "active" : ""}" data-action="discussStage" data-stage="${s.id}" aria-pressed="${state.stage === s.id}">${esc(s.icon)} ${esc(s.name)}</button>`).join("")}
+      </div>`
+    : "";
+
+  const notesHtml = !state.notes.length
+    ? `<div class="empty" style="padding:24px">還沒有討論筆記，寫下你的第一個領受吧。</div>`
+    : `
+      <div class="note-list">
+        ${state.notes.map((n) => {
+          if (editingNoteId === n.id) {
+            return `
+              <article class="note-item">
+                <small>${esc(n.date)} · ${esc(n.title)}（編輯中）</small>
+                <textarea class="field" id="editNoteField" maxlength="3000" style="margin:8px 0 10px">${esc(n.text)}</textarea>
+                <div class="btns">
+                  ${btn("取消", "cancelEditNote", "secondary small-btn")}
+                  ${btn("儲存修改", "saveEditNote", "small-btn", `data-id="${esc(n.id)}"`)}
+                </div>
+              </article>`;
+          }
+          return `
+            <article class="note-item">
+              <small>${esc(n.date)} · ${esc(n.title)}</small>
+              <p>${esc(n.text)}</p>
+              <div class="btns">
+                ${btn("編輯", "editNote", "ghost small-btn", `data-id="${esc(n.id)}"`)}
+                ${btn("分享", "shareNote", "secondary small-btn", `data-id="${esc(n.id)}"`)}
+                ${btn("刪除", "deleteNote", "danger-ghost small-btn", `data-id="${esc(n.id)}"`)}
+              </div>
+            </article>`;
+        }).join("")}
+      </div>`;
+
+  return `
+    <div class="container">
+      ${pageHead("一同走在光中", "一起討論與分享", "把經文帶進真實的關係：在家庭、朋友或教會小組中，彼此聆聽、分享領受與互相代禱。")}
+      <div class="discuss-layout">
+        <section class="card">
+          <h2 style="font-size:1.52rem;margin:0 0 6px">今天的討論題</h2>
+          <div class="topic-selector" role="group" aria-label="選擇討論主題來源">
+            <button type="button" data-action="selectTopic" data-source="daily" aria-pressed="${discussionSource === "daily"}" class="${discussionSource === "daily" ? "active" : ""}">每日經文</button>
+            <button type="button" data-action="selectTopic" data-source="result" aria-pressed="${discussionSource === "result"}" class="${discussionSource === "result" ? "active" : ""}">性格與人生階段</button>
+          </div>
+          ${stageSwitcher}
+          <div class="topic-box">
+            <div class="eyebrow">${esc(t.title)} · ${esc(t.ref)}</div>
+            <h3>「${esc(t.verse)}」</h3>
+            <p>${esc(t.thought)}</p>
+          </div>
+          <div class="list-item">
+            <strong>討論問題一</strong>
+            <p>${esc(t.question)}</p>
+          </div>
+          <div class="list-item">
+            <strong>討論問題二</strong>
+            <p>${esc(t.extra)}</p>
+          </div>
+          <div class="btns" style="margin:22px 0 8px">
+            ${btn("分享討論題", "shareTopic")}
+            ${btn("複製討論題文字", "copyTopic", "secondary")}
+          </div>
+          <div class="list-item">
+            <h3>留下我的想法</h3>
+            <p class="muted" style="font-size:.9rem;margin-bottom:6px">記下討論中的領受、想問的問題或代禱事項。</p>
+            <label class="form-label" for="discussionNote" style="margin-top:6px">討論筆記</label>
+            <textarea id="discussionNote" class="field" maxlength="3000" placeholder="我從這段經文想到……"></textarea>
+            <div class="char-counter-row">
+              <span>保存於本機瀏覽器，支援後續編輯</span>
+              <span id="discussionCount">0 / 3000</span>
+            </div>
+            <div class="btns" style="margin-top:12px">
+              ${btn("儲存討論筆記", "saveDiscussion")}
+            </div>
+          </div>
+        </section>
+
+        <aside class="daily-aside">
+          <section class="card">
+            <h3 style="margin-bottom:6px;font-family:var(--font-serif)">我的討論紀錄（${state.notes.length}）</h3>
+            <p class="muted" style="font-size:.89rem;margin-bottom:0">紀錄僅存於本機瀏覽器，可主動分享至 LINE 或其他通訊軟體。</p>
+            ${notesHtml}
+          </section>
+
+          <section class="card" style="background:#f1f4ec">
+            <h3 style="margin-bottom:14px;font-family:var(--font-serif)">健康的屬靈對話</h3>
+            <div class="steps">
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">♡</div>
+                <div>
+                  <h3>尊重差異與界線</h3>
+                  <p>不以性格標籤評斷他人，不強迫任何人分享私密內容。</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">✧</div>
+                <div>
+                  <h3>以完整聖經為中心</h3>
+                  <p>一起讀完整段落、理解上下文，帶著謙卑彼此聆聽。</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-icon" aria-hidden="true">❋</div>
+                <div>
+                  <h3>彼此代禱與同行</h3>
+                  <p>讓每次交流以真誠的祝福、代禱與一個小行動結尾。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>`;
+}
+
+/* ==========================================================================
+   Main Render
+   ========================================================================== */
+function render() {
+  const route = parseRoute();
+  if (route.page === "explore") syncRouteToExploreQuiz();
+  if (route.page === "daily") syncDailyFromQuery(route.query);
+
+  let html = "";
+  if (route.page === "home") html = viewHome();
+  else if (route.page === "explore") html = viewExplore();
+  else if (route.page === "result") html = viewResult(route.query);
+  else if (route.page === "daily") html = viewDaily();
+  else if (route.page === "discuss") html = viewDiscuss();
+  APP.innerHTML = html;
+
+  document.querySelectorAll("nav [data-page]").forEach((a) => {
+    const active = a.dataset.page === route.page;
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+
+  if (profileNavLink) {
+    profileNavLink.textContent = state.type ? `我的導讀 · ${state.type}` : "我的導讀";
+  }
+
+  const titles = {
+    home: "光的旅程｜性格 × 聖經 × 人生",
+    explore: "性格探索｜光的旅程",
+    result: "我的導讀｜光的旅程",
+    daily: "每日靈修｜光的旅程",
+    discuss: "一起討論｜光的旅程"
+  };
+  document.title = titles[route.page] || titles.home;
+}
+
+/* ==========================================================================
+   Share, Copy & Export Helpers
+   ========================================================================== */
+function readingText(d) {
+  return `【光的旅程｜${d.title}】\n「${d.verse}」\n— ${d.ref}（中文和合本經文摘錄）\n\n導讀：${d.thought}\n反思：${d.q}\n行動：${d.act}\n\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+}
+
+function resultText(withStage = false, ctx = null) {
+  const type = ctx?.type || state.type;
+  const stageId = ctx?.stageId || state.stage;
+  const p = getProfile(type);
+  if (!p) return "";
+  const s = getStage(stageId);
+  const si = STAGES.indexOf(s);
+  const d = D[p[4]];
+  const sD = D[p[7][si][0]];
+  const intro = `【光的旅程｜${type} ${p[0]}】\n${p[1]}\n\n優勢：${p[2]}\n成長提醒：${p[3]}\n信仰方向：${p[5]}\n「${d.verse}」— ${d.ref}\n\n默想問題：${p[6]}`;
+  const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  if (!withStage) return intro + tail;
+  return `${intro}\n\n${s.name}・${s.theme}\n${p[7][si][1]}\n「${sD.verse}」— ${sD.ref}\n討論：${s.question}\n本週實踐：${s.practice}${tail}`;
+}
+
+function topicText() {
+  const t = getTopic();
+  return `【光的旅程｜一起討論】\n${t.title} · ${t.ref}\n「${t.verse}」\n\n導讀：${t.thought}\n\n1. ${t.question}\n2. ${t.extra}\n\n一起分享領受與代禱。\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+}
+
+function buildShareLink(type, stageId, name) {
+  const base = location.href.split("#")[0];
+  const params = new URLSearchParams({ type, stage: stageId });
+  if (name) params.set("name", name);
+  return `${base}#result?${params.toString()}`;
+}
+
+async function copyText(text, successMsg = "已複製，可以貼到 LINE 或其他通訊軟體。") {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const el = document.createElement("textarea");
+      el.value = text;
+      el.style.cssText = "position:fixed;left:-10000px;top:0";
+      document.body.appendChild(el);
+      el.select();
+      const ok = document.execCommand("copy");
+      el.remove();
+      if (!ok) throw new Error("copy failed");
+    }
+    showToast(successMsg);
+  } catch {
+    showToast(`無法自動複製，請手動複製：${text.slice(0, 60)}`);
+  }
+}
+
+async function shareText(text, title = "光的旅程") {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text });
+      showToast("分享已完成。");
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  await copyText(text);
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 10) {
+  const chars = Array.from(text);
+  let line = "";
+  let lineCount = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === "\n") {
+      ctx.fillText(line, x, y);
+      y += lineHeight;
+      line = "";
+      lineCount++;
+      if (lineCount >= maxLines) return y;
+      continue;
+    }
+    const testLine = line + ch;
+    if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+      ctx.fillText(line, x, y);
+      y += lineHeight;
+      line = ch;
+      lineCount++;
+      if (lineCount >= maxLines) {
+        ctx.fillText(`${line.slice(0, -1)}…`, x, y);
+        return y + lineHeight;
+      }
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, y);
+    y += lineHeight;
+  }
+  return y;
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function exportResultCardPng(ctxInfo) {
+  const p = getProfile(ctxInfo.type);
+  if (!p) return;
+  const s = getStage(ctxInfo.stageId);
+  const si = STAGES.indexOf(s);
+  const d = D[p[4]];
+  const tailored = p[7][si];
+
+  const W = 1080;
+  const H = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  // Warm parchment background
+  ctx.fillStyle = "#f8f6ef";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top deep forest hero header
+  const grad = ctx.createLinearGradient(0, 0, W, 470);
+  grad.addColorStop(0, "#0f3229");
+  grad.addColorStop(1, "#1e5645");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 460);
+
+  // Subtle gold outer border
+  ctx.strokeStyle = "rgba(239, 215, 159, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  // Brand mark badge
+  drawRoundedRect(ctx, 84, 80, 62, 62, 16);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(239, 215, 159, 0.7)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#efd79f";
+  ctx.font = '700 34px "Noto Serif TC", "Songti TC", serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("光", 115, 112);
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#efd79f";
+  ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 164, 88);
+  ctx.fillStyle = "rgba(220, 232, 224, 0.85)";
+  ctx.font = '500 18px "Noto Sans TC", sans-serif';
+  ctx.fillText("性格 × 聖經 × 人生", 164, 116);
+
+  // Name & Life Title
+  ctx.fillStyle = "#efd79f";
+  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  const greeting = ctxInfo.name ? `${ctxInfo.name} 的生命稱號` : "我的生命稱號";
+  ctx.fillText(`${greeting} · ${ctxInfo.type}`, 84, 196);
+
+  ctx.fillStyle = "#fffdf8";
+  ctx.font = '700 72px "Noto Serif TC", "Songti TC", serif';
+  ctx.fillText(p[0], 84, 240);
+
+  // Gold accent line
+  ctx.fillStyle = "#c79d52";
+  ctx.fillRect(84, 342, 130, 4);
+
+  ctx.fillStyle = "rgba(230, 240, 233, 0.92)";
+  ctx.font = '500 26px "Noto Sans TC", sans-serif';
+  wrapCanvasText(ctx, p[1], 84, 368, W - 168, 38, 2);
+
+  // Scripture card
+  drawRoundedRect(ctx, 76, 504, W - 152, 286, 22);
+  ctx.fillStyle = "#eef2e8";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(23, 73, 60, 0.16)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#245c49";
+  ctx.font = '700 21px "Noto Sans TC", sans-serif';
+  ctx.fillText("核心導讀經文", 116, 540);
+
+  ctx.fillStyle = "#0f3229";
+  ctx.font = '600 35px "Noto Serif TC", "Songti TC", serif';
+  const vy = wrapCanvasText(ctx, `「${d.verse}」`, 116, 588, W - 232, 52, 3);
+
+  ctx.fillStyle = "#245c49";
+  ctx.font = '700 22px "Noto Sans TC", sans-serif';
+  ctx.fillText(`— ${d.ref} · ${d.title}（中文和合本）`, 116, Math.max(vy + 14, 734));
+
+  // Strengths & Growth
+  ctx.fillStyle = "#163028";
+  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.fillText("優勢特質", 84, 838);
+  ctx.fillStyle = "#4c6057";
+  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  ctx.fillText(p[2], 216, 838);
+
+  ctx.fillStyle = "#163028";
+  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.fillText("成長提醒", 84, 892);
+  ctx.fillStyle = "#4c6057";
+  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  wrapCanvasText(ctx, p[3], 216, 892, W - 300, 36, 2);
+
+  // Current Life Stage Box
+  drawRoundedRect(ctx, 76, 992, W - 152, 186, 20);
+  ctx.fillStyle = "#fffdf8";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(199, 157, 82, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#8c6724";
+  ctx.font = '700 22px "Noto Sans TC", sans-serif';
+  ctx.fillText(`${s.icon} ${s.name}・${s.theme}`, 114, 1028);
+  ctx.fillStyle = "#2d453b";
+  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  wrapCanvasText(ctx, tailored[1], 114, 1072, W - 228, 36, 2);
+
+  // Footer copyright & disclaimer
+  ctx.fillStyle = "#4c6057";
+  ctx.font = '500 18px "Noto Sans TC", sans-serif';
+  ctx.fillText("非正式自我反思工具，非臨床心理測驗或醫療診斷。", 84, 1226);
+  ctx.fillStyle = "#163028";
+  ctx.font = '700 20px "Noto Sans TC", sans-serif';
+  ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", 84, 1260);
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      showToast("產生圖卡失敗，請改用「分享文字導讀」或「列印／另存 PDF」。");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `光的旅程-${ctxInfo.type}-${p[0]}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("已下載導讀圖卡 (.png)。");
+  }, "image/png");
+}
+
+function exportBackupTxt() {
+  const st = computeStats();
+  const lines = [
+    "光的旅程｜個人靈修與討論紀錄備份",
+    `匯出日期：${keyDate()}`,
+    `目前類型：${state.type ? `${state.type}（${P[state.type]?.[0] || ""}）` : "尚未設定"}`,
+    `目前階段：${getStage().name}`,
+    `稱呼：${state.name || "（未填寫）"}`,
+    `讀經統計：連續 ${st.streak} 天 / 累計完成 ${st.total} 天`,
+    "",
+    "=== 每日靈修筆記 ==="
+  ];
+  const jKeys = Object.keys(state.journal).sort().reverse();
+  if (!jKeys.length) {
+    lines.push("（尚無靈修筆記）");
+  } else {
+    for (const k of jKeys) {
+      lines.push(`\n[${k}]${state.read[k] ? " ✓已完成" : ""}\n${state.journal[k]}`);
+    }
+  }
+  lines.push("\n\n=== 小組討論筆記 ===");
+  if (!state.notes.length) {
+    lines.push("（尚無討論筆記）");
+  } else {
+    for (const n of state.notes) {
+      lines.push(`\n[${n.date}] ${n.title} · ${n.ref}\n${n.text}`);
+    }
+  }
+  lines.push("\n\n---");
+  lines.push(SITE_META.copyrightLine);
+  lines.push(`聯絡站長：${SITE_META.contactEmail}`);
+
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `光的旅程-靈修紀錄備份-${keyDate()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("已匯出全部靈修與討論紀錄 (.txt)。");
+}
+
+/* ==========================================================================
+   Accessible Legal / About / Contact & Confirm Dialogs
+   ========================================================================== */
+function renderLegalTab(tabKey) {
+  const validTab = LEGAL_SECTIONS[tabKey] ? tabKey : "about";
+  const sec = LEGAL_SECTIONS[validTab];
+  dialogTitle.textContent = sec.title;
+
+  document.querySelectorAll("[data-legal-tab]").forEach((t) => {
+    const active = t.dataset.legalTab === validTab;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-selected", String(active));
+  });
+
+  if (validTab === "about") {
+    dialogBody.innerHTML =
+      sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("") +
+      `<div class="btns" style="margin-top:16px">
+        <a class="btn secondary small-btn" href="privacy.html">閱讀完整《隱私權政策》→</a>
+        <button type="button" class="btn small-btn" data-legal-tab="contact">聯絡站長</button>
+      </div>`;
+  } else if (validTab === "contact") {
+    dialogBody.innerHTML = `
+      <p>${esc(sec.intro)}</p>
+      <div class="dialog-contact-box">
+        <div>
+          <strong>站長／開發者：${esc(SITE_META.developer)}</strong><br>
+          <span>電子郵件：${esc(SITE_META.contactEmail)}</span>
+        </div>
+        <div class="btns">
+          <a class="mailto-link" href="${mailtoHref()}">✉ 開啟郵件軟體寄信給站長</a>
+          <button type="button" class="btn secondary small-btn" data-copy-email="${esc(SITE_META.contactEmail)}">複製站長信箱</button>
+        </div>
+      </div>
+      <div class="legal-block">
+        <h3>歡迎來信交流的事項</h3>
+        <ul style="margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:.9rem">
+          ${sec.topics.map((item) => `<li>${esc(item)}</li>`).join("")}
+        </ul>
+      </div>
+      <div class="callout-warn" style="margin-bottom:0">${esc(sec.responseNote)}</div>`;
+  } else {
+    const ownerHtml = sec.owner ? `<div class="legal-owner-banner">${esc(sec.owner)}</div>` : "";
+    const warnHtml = sec.importantBanner ? `<div class="callout-warn" style="margin-top:0">${esc(sec.importantBanner)}</div>` : "";
+    const itemsHtml = sec.items
+      .map((item) => `
+        <div class="legal-block">
+          <h3>${esc(item.heading)}</h3>
+          <p>${esc(item.body)}</p>
+        </div>`)
+      .join("");
+    dialogBody.innerHTML = ownerHtml + warnHtml + itemsHtml;
+  }
+}
+
+function openLegalModal(tabKey = "about") {
+  renderLegalTab(tabKey);
+  if (typeof infoDialog.showModal === "function") {
+    if (!infoDialog.open) infoDialog.showModal();
+  } else {
+    infoDialog.setAttribute("open", "");
+  }
+}
+
+function closeLegalModal() {
+  if (typeof infoDialog.close === "function" && infoDialog.open) infoDialog.close();
+  else infoDialog.removeAttribute("open");
+}
+
+function openConfirm(title, message, okLabel, onConfirm) {
+  confirmTitle.textContent = title;
+  confirmDesc.textContent = message;
+  confirmOkBtn.textContent = okLabel;
+  pendingConfirmAction = onConfirm;
+  if (typeof confirmDialog.showModal === "function") {
+    if (!confirmDialog.open) confirmDialog.showModal();
+  } else {
+    confirmDialog.setAttribute("open", "");
+  }
+}
+
+function closeConfirm() {
+  pendingConfirmAction = null;
+  if (typeof confirmDialog.close === "function" && confirmDialog.open) confirmDialog.close();
+  else confirmDialog.removeAttribute("open");
+}
+
+/* ==========================================================================
+   Event Wiring
+   ========================================================================== */
+function captureNameInput() {
+  const el = document.getElementById("name");
+  if (el) {
+    state.name = el.value.trim().slice(0, 30);
+    saveState();
+  }
+}
+
+function closeMobileNav() {
+  navEl.classList.remove("open");
+  navBackdrop.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}
+
+menuBtn.addEventListener("click", () => {
+  const open = navEl.classList.toggle("open");
+  navBackdrop.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
+
+navBackdrop.addEventListener("click", closeMobileNav);
+
+fontToggleBtn.addEventListener("click", () => {
+  state.prefs.fontSize = state.prefs.fontSize === "large" ? "normal" : "large";
+  applyFontPreference();
+  saveState();
+  showToast(state.prefs.fontSize === "large" ? "已切換為舒適大字模式。" : "已切換為標準字體大小。");
+});
+
+document.getElementById("closeDialogX").addEventListener("click", closeLegalModal);
+document.getElementById("closeDialogBtn").addEventListener("click", closeLegalModal);
+infoDialog.addEventListener("click", (e) => {
+  if (e.target === infoDialog) closeLegalModal();
+  const tabBtn = e.target.closest("[data-legal-tab]");
+  if (tabBtn) renderLegalTab(tabBtn.dataset.legalTab);
+});
+
+document.getElementById("confirmCloseX").addEventListener("click", closeConfirm);
+document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+confirmOkBtn.addEventListener("click", () => {
+  const fn = pendingConfirmAction;
+  closeConfirm();
+  if (typeof fn === "function") fn();
+});
+confirmDialog.addEventListener("click", (e) => {
+  if (e.target === confirmDialog) closeConfirm();
+});
+
+document.getElementById("clearLocalDataBtn").addEventListener("click", () => {
+  openConfirm(
+    "清除本機暫存紀錄？",
+    "這將移除此瀏覽器中保存的性格探索結果、讀經打卡、靈修筆記與討論紀錄，且無法復原。建議先至每日靈修頁匯出備份。",
+    "確定清除",
+    () => {
+      try {
+        localStorage.removeItem(STORE_KEY);
+      } catch {
+        /* ignore */
+      }
+      clearDraft();
+      state = clone(INITIAL_STATE);
+      dailyOffset = 0;
+      themeOverride = null;
+      editingNoteId = null;
+      applyFontPreference();
+      navigate("home");
+      showToast("已清除本機所有暫存紀錄。");
+    }
+  );
+});
+
+document.addEventListener("click", (e) => {
+  const legalTrigger = e.target.closest("[data-open-legal]");
+  if (legalTrigger) {
+    closeMobileNav();
+    openLegalModal(legalTrigger.dataset.openLegal);
+    return;
+  }
+  const copyEmailBtn = e.target.closest("[data-copy-email]");
+  if (copyEmailBtn) {
+    const email = copyEmailBtn.dataset.copyEmail || SITE_META.contactEmail;
+    copyText(email, `已複製站長信箱：${email}`);
+  }
+});
+
+// Live character counters & auto-advance toggle
+APP.addEventListener("input", (e) => {
+  if (e.target.id === "journal") {
+    const c = document.getElementById("journalCount");
+    if (c) c.textContent = `${e.target.value.length} / 3000`;
+  } else if (e.target.id === "discussionNote") {
+    const c = document.getElementById("discussionCount");
+    if (c) c.textContent = `${e.target.value.length} / 3000`;
+  }
+});
+
+APP.addEventListener("change", (e) => {
+  if (e.target.id === "autoAdvanceToggle") {
+    state.prefs.autoAdvance = e.target.checked;
+    saveState();
+  }
+});
+
+// Keyboard shortcuts during quiz
+document.addEventListener("keydown", (e) => {
+  if (infoDialog.open || confirmDialog.open) return;
+  const tag = (e.target?.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  const route = parseRoute();
+  if (route.page !== "explore" || quiz.mode !== "test") return;
+
+  const q = QUESTIONS[quiz.idx];
+  if (e.key === "a" || e.key === "A" || e.key === "1") {
+    e.preventDefault();
+    handleQuizAnswer(q[4]);
+  } else if (e.key === "b" || e.key === "B" || e.key === "2") {
+    e.preventDefault();
+    handleQuizAnswer(q[5]);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    if (quiz.idx > 0) navigate(`explore/quiz/${quiz.idx}`);
+    else navigate("explore");
+  } else if ((e.key === "ArrowRight" || e.key === "Enter") && quiz.answers[quiz.idx]) {
+    if (tag === "button" || tag === "a") return;
+    e.preventDefault();
+    advanceQuizQuestion();
+  }
+});
+
+function advanceQuizQuestion() {
+  if (!quiz.answers[quiz.idx]) return;
+  if (quiz.idx === QUESTIONS.length - 1) {
+    quiz.chosen = computeType(quiz.answers);
+    quiz.mode = "stage";
+    saveDraft();
+    navigate("explore/stage");
+  } else {
+    quiz.idx++;
+    saveDraft();
+    navigate(`explore/quiz/${quiz.idx + 1}`);
+  }
+}
+
+function handleQuizAnswer(choice) {
+  clearTimeout(autoAdvanceTimer);
+  quiz.answers[quiz.idx] = choice;
+  saveDraft();
+  render();
+  if (state.prefs.autoAdvance) {
+    autoAdvanceTimer = setTimeout(() => {
+      const currentRoute = parseRoute();
+      if (currentRoute.page === "explore" && quiz.mode === "test") {
+        advanceQuizQuestion();
+      }
+    }, 260);
+  }
+}
+
+APP.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-action]");
+  if (!b || b.disabled) return;
+  const action = b.dataset.action;
+
+  switch (action) {
+    case "homeStage":
+      state.stage = b.dataset.stage;
+      saveState();
+      navigate(getProfile() ? "result" : "explore");
+      break;
+
+    case "startQuiz":
+      captureNameInput();
+      quiz = { mode: "test", idx: 0, answers: [], chosen: null };
+      saveDraft();
+      navigate("explore/quiz/1");
+      break;
+
+    case "directType":
+      captureNameInput();
+      quiz = { mode: "direct", idx: 0, answers: [], chosen: state.type };
+      saveDraft();
+      navigate("explore/direct");
+      break;
+
+    case "answer":
+      handleQuizAnswer(b.dataset.choice);
+      break;
+
+    case "prevQuestion":
+      clearTimeout(autoAdvanceTimer);
+      if (quiz.idx > 0) {
+        quiz.idx--;
+        saveDraft();
+        navigate(`explore/quiz/${quiz.idx + 1}`);
+      } else {
+        quiz.mode = "intro";
+        saveDraft();
+        navigate("explore");
+      }
+      break;
+
+    case "nextQuestion":
+      advanceQuizQuestion();
+      break;
+
+    case "backIntro":
+      clearDraft();
+      navigate("explore");
+      break;
+
+    case "pickType":
+      if (P[b.dataset.type]) {
+        quiz.chosen = b.dataset.type;
+        saveDraft();
+        render();
+      }
+      break;
+
+    case "directNext":
+      if (quiz.chosen && P[quiz.chosen]) {
+        quiz.mode = "stage";
+        saveDraft();
+        navigate("explore/stage");
+      }
+      break;
+
+    case "quizStage":
+      state.stage = b.dataset.stage;
+      saveState();
+      render();
+      break;
+
+    case "finishQuiz":
+      if (quiz.chosen && P[quiz.chosen]) {
+        state.type = quiz.chosen;
+        state.answers = quiz.answers.length === QUESTIONS.length ? quiz.answers.slice() : [];
+        saveState();
+        clearDraft();
+        navigate("result");
+      }
+      break;
+
+    case "resetQuiz":
+      clearDraft();
+      navigate("explore");
+      break;
+
+    case "resultStage": {
+      const route = parseRoute();
+      if (route.query.get("type") && P[route.query.get("type").toUpperCase()]) {
+        const params = new URLSearchParams(route.query);
+        params.set("stage", b.dataset.stage);
+        navigate(`result?${params.toString()}`, { replace: true, resetScroll: false });
+      } else {
+        state.stage = b.dataset.stage;
+        saveState();
+        render();
+      }
+      break;
+    }
+
+    case "applyShared": {
+      const t = b.dataset.type;
+      const st = b.dataset.stage;
+      if (P[t]) {
+        state.type = t;
+        if (STAGES.some((x) => x.id === st)) state.stage = st;
+        if (b.dataset.name) state.name = b.dataset.name.slice(0, 30);
+        state.answers = [];
+        saveState();
+        navigate("result", { replace: true });
+        showToast(`已將 ${t} 套用為你的本機導讀。`);
+      }
+      break;
+    }
+
+    case "previewType":
+      if (P[b.dataset.type]) {
+        const params = new URLSearchParams({ type: b.dataset.type, stage: state.stage });
+        navigate(`result?${params.toString()}`);
+      }
+      break;
+
+    case "exportCard": {
+      const ctx = resolveResultContext(parseRoute().query);
+      exportResultCardPng(ctx);
+      break;
+    }
+
+    case "copyResultLink": {
+      const ctx = resolveResultContext(parseRoute().query);
+      const url = buildShareLink(ctx.type, ctx.stageId, ctx.name);
+      copyText(url, "已複製專屬導讀連結，分享給親友也不會覆蓋對方的紀錄。");
+      break;
+    }
+
+    case "shareToday":
+      shareText(readingText(dayVerse(0).d));
+      break;
+
+    case "shareResult": {
+      const ctx = resolveResultContext(parseRoute().query);
+      shareText(resultText(false, ctx));
+      break;
+    }
+
+    case "shareStage": {
+      const ctx = resolveResultContext(parseRoute().query);
+      shareText(resultText(true, ctx));
+      break;
+    }
+
+    case "printPage":
+      window.print();
+      break;
+
+    case "discussResult":
+      discussionSource = "result";
+      navigate("discuss");
+      break;
+
+    case "dayPrev":
+      themeOverride = null;
+      dailyOffset--;
+      render();
+      break;
+
+    case "dayNext":
+      themeOverride = null;
+      if (dailyOffset < 0) dailyOffset++;
+      render();
+      break;
+
+    case "dayToday":
+      themeOverride = null;
+      dailyOffset = 0;
+      navigate("daily", { replace: true });
+      break;
+
+    case "jumpOffset":
+      themeOverride = null;
+      dailyOffset = Number(b.dataset.offset) || 0;
+      render();
+      break;
+
+    case "pickTheme":
+      themeOverride = Number(b.dataset.index);
+      render();
+      window.scrollTo({ top: 0 });
+      break;
+
+    case "toggleRead": {
+      const k = activeDevotional().key;
+      const j = document.getElementById("journal");
+      if (j && j.value.trim()) state.journal[k] = j.value.trim();
+      if (state.read[k]) delete state.read[k];
+      else state.read[k] = true;
+      saveState();
+      render();
+      showToast(state.read[k] ? "已標記讀經完成。" : "已取消完成標記。");
+      break;
+    }
+
+    case "saveJournal": {
+      const j = document.getElementById("journal");
+      const k = activeDevotional().key;
+      if (j.value.trim()) state.journal[k] = j.value.trim();
+      else delete state.journal[k];
+      if (saveState()) showToast("已儲存靈修筆記。");
+      render();
+      break;
+    }
+
+    case "shareJournal": {
+      const j = document.getElementById("journal").value.trim();
+      if (!j) {
+        showToast("請先寫下你的靈修筆記。");
+        return;
+      }
+      shareText(`${readingText(activeDevotional().d)}\n\n我的靈修領受：\n${j}`);
+      break;
+    }
+
+    case "exportBackup":
+      exportBackupTxt();
+      break;
+
+    case "shareDaily":
+      shareText(readingText(activeDevotional().d));
+      break;
+
+    case "discussDaily":
+      discussionSource = "daily";
+      navigate("discuss");
+      break;
+
+    case "selectTopic":
+      if (b.dataset.source === "result" && !getProfile()) {
+        showToast("請先完成性格探索或選擇已知類型。");
+        navigate("explore");
+        return;
+      }
+      discussionSource = b.dataset.source;
+      render();
+      break;
+
+    case "discussStage":
+      if (STAGES.some((s) => s.id === b.dataset.stage)) {
+        state.stage = b.dataset.stage;
+        saveState();
+        render();
+      }
+      break;
+
+    case "shareTopic":
+      shareText(topicText());
+      break;
+
+    case "copyTopic":
+      copyText(topicText());
+      break;
+
+    case "saveDiscussion": {
+      const el = document.getElementById("discussionNote");
+      const msg = el.value.trim();
+      if (!msg) {
+        showToast("請先寫下你的想法。");
+        return;
+      }
+      const t = getTopic();
+      state.notes.unshift({
+        id: noteId(),
+        date: keyDate(),
+        title: t.title,
+        ref: t.ref,
+        text: msg
+      });
+      if (saveState()) showToast("已儲存討論筆記。");
+      render();
+      break;
+    }
+
+    case "editNote":
+      editingNoteId = b.dataset.id;
+      render();
+      document.getElementById("editNoteField")?.focus();
+      break;
+
+    case "cancelEditNote":
+      editingNoteId = null;
+      render();
+      break;
+
+    case "saveEditNote": {
+      const field = document.getElementById("editNoteField");
+      const msg = (field?.value || "").trim();
+      if (!msg) {
+        showToast("筆記內容不可為空白。");
+        return;
+      }
+      const note = state.notes.find((n) => n.id === b.dataset.id);
+      if (note) {
+        note.text = msg;
+        saveState();
+        showToast("已更新討論筆記。");
+      }
+      editingNoteId = null;
+      render();
+      break;
+    }
+
+    case "shareNote": {
+      const n = state.notes.find((x) => x.id === b.dataset.id);
+      if (n) {
+        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n© 2026 光的旅程`);
+      }
+      break;
+    }
+
+    case "deleteNote": {
+      const id = b.dataset.id;
+      openConfirm("刪除這則討論筆記？", "刪除後將無法從本機紀錄中復原。", "確定刪除", () => {
+        state.notes = state.notes.filter((n) => n.id !== id);
+        if (editingNoteId === id) editingNoteId = null;
+        saveState();
+        render();
+        showToast("已刪除討論筆記。");
+      });
+      break;
+    }
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  closeMobileNav();
+  clearTimeout(autoAdvanceTimer);
+  render();
+  window.scrollTo({ top: 0 });
+  APP.focus({ preventScroll: true });
+});
+
+applyFontPreference();
+render();

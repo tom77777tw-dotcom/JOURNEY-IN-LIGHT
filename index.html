@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17493c">
+  <title>光的旅程｜性格 × 聖經 × 人生</title>
+  <meta name="description" content="透過 20 道性格自我探索題、16 種生命稱號導讀、4 個人生階段指南與 24 則每日靈修，陪伴你在每個季節認識自己、在光中成長。">
+  <meta name="author" content="Tom Chen">
+  <meta name="copyright" content="Copyright © 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen">
+
+  <!-- Open Graph / Social Preview (1200x630) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="光的旅程 JOURNEY IN LIGHT">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="光的旅程｜性格 × 聖經 × 人生">
+  <meta property="og:description" content="認識自己，在光中成長。20 道自我探索題 × 16 種生命稱號 × 4 個人生階段 × 24 則每日靈修。">
+  <meta property="og:image" content="assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="光的旅程｜性格 × 聖經 × 人生">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="光的旅程｜性格 × 聖經 × 人生">
+  <meta name="twitter:description" content="透過性格探索、聖經導讀與每日靈修，陪伴人生的每個季節。">
+  <meta name="twitter:image" content="assets/og-cover.png">
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="128x128" href="assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="preload" as="image" href="assets/hero-main.webp" type="image/webp">
+
+  <!-- Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "光的旅程",
+    "alternateName": "JOURNEY IN LIGHT",
+    "inLanguage": "zh-Hant",
+    "applicationCategory": "LifestyleApplication",
+    "operatingSystem": "All",
+    "description": "透過性格探索、聖經導讀與每日靈修，陪伴人生的每個季節。",
+    "author": {
+      "@type": "Person",
+      "name": "Tom Chen",
+      "email": "mailto:tom77777tw@gmail.com"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#app">跳至主要內容</a>
+
+  <header class="header">
+    <div class="topbar">
+      <a class="brand" href="#home" aria-label="光的旅程首頁">
+        <span class="brand-icon" aria-hidden="true">光</span>
+        <span>
+          <span class="brand-name">光的旅程</span>
+          <small>JOURNEY IN LIGHT</small>
+        </span>
+      </a>
+
+      <div class="nav-wrap">
+        <nav id="nav" aria-label="主要導覽">
+          <a href="#home" data-page="home">首頁</a>
+          <a href="#explore" data-page="explore">性格探索</a>
+          <a href="#daily" data-page="daily">每日靈修</a>
+          <a href="#discuss" data-page="discuss">一起討論</a>
+          <a href="#result" class="profile-nav" id="profileNavLink" data-page="result">我的導讀</a>
+        </nav>
+
+        <div class="header-tools">
+          <button type="button" class="tool-btn" id="fontToggleBtn" aria-pressed="false" aria-label="切換舒適大字閱讀模式" title="切換字體大小">
+            <span aria-hidden="true">A+</span>
+            <span class="tool-text">大字</span>
+          </button>
+          <button type="button" class="tool-btn" data-open-legal="disclaimer" aria-label="開啟關於、版權宣告、警語與聯絡站長">
+            <span aria-hidden="true">ⓘ</span>
+            <span class="tool-text">聲明</span>
+          </button>
+          <button type="button" class="menu-toggle" aria-label="開啟導覽選單" aria-expanded="false" aria-controls="nav">☰</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
+
+  <main id="app" tabindex="-1">
+    <div class="container" aria-busy="true" aria-label="正在載入光的旅程">
+      <div class="skeleton-grid">
+        <div>
+          <div class="skeleton-line md"></div>
+          <div class="skeleton-line lg"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+        <div class="skeleton-box"></div>
+      </div>
+    </div>
+    <noscript>
+      <div class="prose-page">
+        <section class="prose-card">
+          <h1>光的旅程需要啟用 JavaScript</h1>
+          <p>本站的 20 題性格探索、個人化聖經導讀、讀經紀錄與分享圖卡皆於您的瀏覽器本機運算，不會上傳個人資料，因此需要啟用 JavaScript 才能正常使用。</p>
+          <p>您也可以先閱讀 <a class="inline-text-link" href="privacy.html">隱私權與聲明說明</a>，或來信聯絡站長：<a class="inline-text-link" href="mailto:tom77777tw@gmail.com">tom77777tw@gmail.com</a>。</p>
+          <p><strong>© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</strong></p>
+        </section>
+      </div>
+    </noscript>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <a class="brand footer-brand" href="#home">
+            <span class="brand-icon" aria-hidden="true">光</span>
+            <span>
+              <span class="brand-name">光的旅程</span>
+              <small>JOURNEY IN LIGHT</small>
+            </span>
+          </a>
+          <p class="footer-mission">願你的每一天，都在真理與恩典中認識自己、穩步成長。</p>
+          <p class="footer-privacy">隱私承諾：所有測驗與靈修筆記皆僅存於本機瀏覽器，除非您主動分享，否則不會送出任何資料。</p>
+        </div>
+
+        <div class="footer-nav-col">
+          <div class="footer-links" aria-label="網站頁面連結">
+            <a href="#home">首頁</a>
+            <a href="#explore">性格探索</a>
+            <a href="#daily">每日靈修</a>
+            <a href="#discuss">一起討論</a>
+            <a href="#result">我的導讀</a>
+          </div>
+          <div class="footer-links" aria-label="網站聲明與資料管理">
+            <button type="button" data-open-legal="about">關於本站</button>
+            <button type="button" data-open-legal="copyright">版權宣告</button>
+            <button type="button" data-open-legal="disclaimer">警語與免責聲明</button>
+            <a href="privacy.html">隱私權政策</a>
+            <button type="button" class="footer-clear-btn" id="clearLocalDataBtn">清除本機暫存紀錄</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-contact-strip">
+        <div class="footer-contact-info">
+          <strong>聯絡站長｜開發者 Tom Chen</strong>
+          <span>經文勘誤、使用建議、小組非商業使用或版權授權洽詢，歡迎來信。</span>
+        </div>
+        <div class="footer-contact-actions">
+          <a class="mailto-link" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">
+            ✉ 聯絡站長：tom77777tw@gmail.com
+          </a>
+          <button type="button" class="btn secondary small-btn" data-copy-email="tom77777tw@gmail.com">複製信箱</button>
+          <button type="button" class="btn ghost small-btn" data-open-legal="contact">聯絡說明</button>
+        </div>
+      </div>
+
+      <div class="footer-legal-band">
+        <div class="footer-copyright">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</div>
+        <div class="footer-warning">
+          <strong>【警語】</strong>本站性格探索為非正式 MBTI 概念自我反思工具，並非標準化心理測驗、臨床心理評估、醫療診斷或教會牧養之替代；經文摘錄參考中文和合本（CUV），導讀與討論題均為本站自編，請勿用於貼標籤或重大決策唯一依據。若您或親友正面臨嚴重情緒困擾、身心危機或安全威脅，請優先聯繫專業協助（台灣地區：<strong>1925</strong> 安心專線、<strong>1995</strong> 生命線、<strong>1980</strong> 張老師、<strong>113</strong> 保護專線、<strong>110 / 119</strong>）。
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Legal / About / Contact Modal -->
+  <dialog class="info-dialog" id="infoDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h2 id="dialogTitle">關於《光的旅程》</h2>
+        <button type="button" class="dialog-close" id="closeDialogX" aria-label="關閉視窗">×</button>
+      </div>
+      <div class="dialog-tabs" role="tablist" aria-label="網站資訊與聲明分頁">
+        <button type="button" class="dialog-tab active" role="tab" aria-selected="true" data-legal-tab="about">關於本站</button>
+        <button type="button" class="dialog-tab" role="tab" aria-selected="false" data-legal-tab="copyright">版權宣告</button>
+        <button type="button" class="dialog-tab" role="tab" aria-selected="false" data-legal-tab="disclaimer">警語與免責聲明</button>
+        <button type="button" class="dialog-tab" role="tab" aria-selected="false" data-legal-tab="contact">聯絡站長</button>
+      </div>
+      <div class="dialog-body" id="dialogBody"></div>
+      <div class="dialog-foot">
+        <small>© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen</small>
+        <button type="button" class="btn small-btn" id="closeDialogBtn">了解了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Accessible Confirmation Modal -->
+  <dialog class="info-dialog compact" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h2 id="confirmTitle">確認操作</h2>
+        <button type="button" class="dialog-close" id="confirmCloseX" aria-label="取消並關閉視窗">×</button>
+      </div>
+      <div class="dialog-body">
+        <p id="confirmDesc" style="margin:0;color:var(--ink)"></p>
+      </div>
+      <div class="dialog-foot" style="justify-content:flex-end">
+        <button type="button" class="btn secondary small-btn" id="confirmCancelBtn">取消</button>
+        <button type="button" class="btn small-btn" id="confirmOkBtn" style="background:#8b3328">確定執行</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite" class="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "journey-in-light",
+  "version": "2.0.0",
+  "private": true,
+  "description": "光的旅程｜性格 × 聖經 × 人生（JOURNEY IN LIGHT）",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "author": "Tom Chen <tom77777tw@gmail.com>"
+}
