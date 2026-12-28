@@ -594,17 +594,6 @@ function viewHome() {
             <source srcset="assets/hero-main.webp?v=2" type="image/webp">
             <img src="assets/hero-main.jpg?v=2" alt="晨光灑落在打開的聖經與橄欖枝上" width="1440" height="810" decoding="async" fetchpriority="high">
           </picture>
-          <div class="hero-crest" aria-hidden="true">
-            <img src="assets/logo-192.png?v=2" alt="" width="38" height="38">
-            <span>
-              <strong>光的旅程</strong>
-              <small>JOURNEY IN LIGHT</small>
-            </span>
-          </div>
-          <div class="quote-overlay">
-            <p>「你的話是我腳前的燈，是我路上的光。」</p>
-            <small>詩篇 119:105（中文和合本）</small>
-          </div>
         </div>
       </section>
 
