@@ -184,6 +184,10 @@ function getProfile(type = state.type) {
   return type && P[type] ? P[type] : null;
 }
 
+function getTypeGuide(type = state.type) {
+  return type && typeof TYPE_GUIDES !== "undefined" && TYPE_GUIDES[type] ? TYPE_GUIDES[type] : null;
+}
+
 function mailtoHref(subject = SITE_META.contactSubject) {
   return `mailto:${SITE_META.contactEmail}?subject=${encodeURIComponent(subject)}`;
 }
@@ -542,7 +546,7 @@ function viewHome() {
                 <div class="step-icon" aria-hidden="true">✦</div>
                 <div>
                   <h3>認識我的性格偏好</h3>
-                  <p>透過 20 道日常情境，看見四維偏好光譜、優勢與成長提醒。</p>
+                  <p>透過 20 道日常情境，看見四維偏好光譜、5 點個性優勢實踐與 5 點生活態度提醒。</p>
                 </div>
               </div>
               <div class="step">
@@ -777,6 +781,55 @@ function viewResult(query) {
   const sd = D[tailored[0]];
   const displayName = ctx.name ? `${esc(ctx.name)}，` : "";
   const breakdown = computeBreakdown(ctx.answers);
+  const guide = getTypeGuide(ctx.type);
+  const typeGuideHtml = guide
+    ? `
+      <section class="type-guide-section" aria-labelledby="typeGuideHeading">
+        <div class="section-title type-guide-head">
+          <div>
+            <div class="eyebrow">日常實踐指南 · ${esc(ctx.type)} ${esc(p[0])}</div>
+            <h2 id="typeGuideHeading">善用個性優勢與生活態度提醒</h2>
+            <p>把神所賜的性格特質化為祝福他人的行動，並在日常步調中守住恩典、界線與內心的安穩。</p>
+          </div>
+          ${btn("複製 5+5 實踐提醒", "copyTypeGuide", "secondary small-btn no-print")}
+        </div>
+        <div class="type-guide-grid">
+          <article class="card guide-card guide-strengths">
+            <div class="guide-card-head">
+              <div class="tag">善用個性優勢 · 5 個實踐方向</div>
+              <h3>把天賦活成祝福</h3>
+            </div>
+            <ol class="guide-list">
+              ${guide.strengths.map((item, idx) => `
+                <li class="guide-item">
+                  <span class="guide-num" aria-hidden="true">${String(idx + 1).padStart(2, "0")}</span>
+                  <div class="guide-content">
+                    <strong>${esc(item.title)}</strong>
+                    <p>${esc(item.desc)}</p>
+                  </div>
+                </li>`).join("")}
+            </ol>
+          </article>
+
+          <article class="card guide-card guide-attitudes">
+            <div class="guide-card-head">
+              <div class="tag gold">生活態度的提醒 · 5 個溫柔守望</div>
+              <h3>在恩典中保持平衡</h3>
+            </div>
+            <ol class="guide-list">
+              ${guide.attitudes.map((item, idx) => `
+                <li class="guide-item">
+                  <span class="guide-num" aria-hidden="true">${String(idx + 1).padStart(2, "0")}</span>
+                  <div class="guide-content">
+                    <strong>${esc(item.title)}</strong>
+                    <p>${esc(item.desc)}</p>
+                  </div>
+                </li>`).join("")}
+            </ol>
+          </article>
+        </div>
+      </section>`
+    : "";
 
   const sharedBanner = ctx.isSharedPreview
     ? `
@@ -883,6 +936,8 @@ function viewResult(query) {
           </div>
         </article>
       </div>
+
+      ${typeGuideHtml}
 
       <section class="stage-guide">
         <div class="section-title">
@@ -1300,6 +1355,21 @@ function readingText(d) {
   return `【光的旅程｜${d.title}】\n「${d.verse}」\n— ${d.ref}（中文和合本經文摘錄）\n\n導讀：${d.thought}\n反思：${d.q}\n行動：${d.act}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
 }
 
+function formatGuideLines(guide) {
+  if (!guide) return "";
+  const strengthsLines = guide.strengths.map((item, i) => `${i + 1}. ${item.title}：${item.desc}`).join("\n");
+  const attitudeLines = guide.attitudes.map((item, i) => `${i + 1}. ${item.title}：${item.desc}`).join("\n");
+  return `【善用個性優勢・5 個實踐方向】\n${strengthsLines}\n\n【生活態度的提醒・5 個溫柔守望】\n${attitudeLines}`;
+}
+
+function typeGuideText(ctx = null) {
+  const type = ctx?.type || state.type;
+  const p = getProfile(type);
+  const guide = getTypeGuide(type);
+  if (!p || !guide) return "";
+  return `【光的旅程｜${type} ${p[0]}・5+5 日常實踐指南】\n\n${formatGuideLines(guide)}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+}
+
 function resultText(withStage = false, ctx = null) {
   const type = ctx?.type || state.type;
   const stageId = ctx?.stageId || state.stage;
@@ -1309,7 +1379,9 @@ function resultText(withStage = false, ctx = null) {
   const si = STAGES.indexOf(s);
   const d = D[p[4]];
   const sD = D[p[7][si][0]];
-  const intro = `【光的旅程｜${type} ${p[0]}】\n${p[1]}\n\n優勢：${p[2]}\n成長提醒：${p[3]}\n信仰方向：${p[5]}\n「${d.verse}」— ${d.ref}\n\n默想問題：${p[6]}`;
+  const guide = getTypeGuide(type);
+  const guideBlock = guide ? `\n\n${formatGuideLines(guide)}` : "";
+  const intro = `【光的旅程｜${type} ${p[0]}】\n${p[1]}\n\n優勢：${p[2]}\n成長提醒：${p[3]}\n信仰方向：${p[5]}\n「${d.verse}」— ${d.ref}\n\n默想問題：${p[6]}${guideBlock}`;
   const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
   if (!withStage) return intro + tail;
   return `${intro}\n\n${s.name}・${s.theme}\n${p[7][si][1]}\n「${sD.verse}」— ${sD.ref}\n討論：${s.question}\n本週實踐：${s.practice}${tail}`;
@@ -2122,6 +2194,13 @@ APP.addEventListener("click", (e) => {
       const ctx = resolveResultContext(parseRoute().query);
       const url = buildShareLink(ctx.type, ctx.stageId, ctx.name);
       copyText(url, "已複製結果分享連結（以網址參數唯讀預覽，不會覆蓋對方紀錄）。", b);
+      break;
+    }
+
+    case "copyTypeGuide": {
+      const ctx = resolveResultContext(parseRoute().query);
+      const text = typeGuideText(ctx);
+      if (text) copyText(text, "已複製 5 點個性優勢與 5 點生活態度提醒到剪貼簿。", b);
       break;
     }
 

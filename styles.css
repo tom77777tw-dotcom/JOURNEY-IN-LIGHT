@@ -1591,6 +1591,108 @@ textarea.field {
   margin: 0;
 }
 
+/* 16-Type 5+5 Strengths & Life Attitude Reminders */
+.type-guide-section {
+  padding: 8px 0 26px;
+}
+
+.type-guide-head {
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.type-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+}
+
+.guide-strengths {
+  border-top: 3px solid var(--forest);
+}
+
+.guide-attitudes {
+  border-top: 3px solid var(--gold-line);
+  background: linear-gradient(180deg, #fffdf8 0%, #fcf7eb 100%);
+}
+
+.guide-card-head h3 {
+  margin: 12px 0 4px;
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  color: var(--dark);
+}
+
+.guide-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.guide-item:first-child {
+  padding-top: 10px;
+}
+
+.guide-item:last-child {
+  padding-bottom: 2px;
+}
+
+.guide-num {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-latin);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--sage);
+  color: var(--forest);
+}
+
+.guide-attitudes .guide-num {
+  background: var(--gold-wash);
+  color: var(--warn-ink);
+  border: 1px solid rgba(204, 163, 82, 0.45);
+}
+
+.guide-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-content strong {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.guide-content p {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.68;
+  color: var(--muted);
+}
+
 .stage-guide {
   padding: 16px 0 28px;
 }
@@ -2790,12 +2892,17 @@ textarea.field {
   .home-grid,
   .explore-layout,
   .result-grid,
+  .type-guide-grid,
   .stage-panel,
   .daily-layout,
   .discuss-layout,
   .skeleton-grid,
   .footer-top {
     grid-template-columns: 1fr;
+  }
+
+  .type-guide-head {
+    align-items: flex-start;
   }
 
   .result-hero {
@@ -2923,7 +3030,8 @@ textarea.field {
   .toast,
   .info-dialog,
   .verse-link,
-  .verse-link-group {
+  .verse-link-group,
+  .no-print {
     display: none !important;
   }
 
@@ -2945,6 +3053,16 @@ textarea.field {
   .card {
     box-shadow: none;
     border-color: #bbb;
+    break-inside: avoid;
+  }
+
+  .guide-card {
+    background: #fff !important;
+    border-color: #bbb;
+    break-inside: avoid;
+  }
+
+  .guide-item {
     break-inside: avoid;
   }
 
