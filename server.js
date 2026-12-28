@@ -53,6 +53,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  const BASE_PREFIX = "/JOURNEY-IN-LIGHT";
+  if (pathname === BASE_PREFIX || pathname === `${BASE_PREFIX}/`) {
+    pathname = "/";
+  } else if (pathname.startsWith(`${BASE_PREFIX}/`)) {
+    pathname = pathname.slice(BASE_PREFIX.length);
+  }
+
   if (pathname === "/") pathname = "/index.html";
   if (BLOCKED_FILES.has(pathname) || pathname.startsWith("/.")) {
     serve404(req, res);
