@@ -1649,6 +1649,97 @@ textarea.field {
   color: var(--gold);
 }
 
+.verse-link-group {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.verse-link-hint {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+
+.bible-dialog {
+  width: min(560px, calc(100vw - 28px));
+}
+
+.bible-ref-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--sage);
+  border: 1px solid rgba(18, 62, 46, 0.14);
+}
+
+.bible-ref-banner span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--green);
+}
+
+.bible-ref-banner strong {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  color: var(--dark);
+}
+
+.bible-hand-tip {
+  background: var(--gold-wash);
+  border: 1px solid rgba(204, 163, 82, 0.55);
+  border-left: 4px solid var(--gold-line);
+  border-radius: 6px 14px 14px 6px;
+  padding: 15px 18px;
+  margin: 16px 0 14px;
+}
+
+.bible-hand-tip strong {
+  color: var(--warn-ink);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.bible-hand-tip p {
+  color: var(--ink);
+  font-size: 0.91rem;
+  line-height: 1.72;
+  margin: 0;
+}
+
+.bible-hand-tip p strong {
+  display: inline;
+  color: var(--dark);
+  margin: 0;
+}
+
+.bible-skip-toggle {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+.bible-dialog-foot {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .bible-dialog-foot .btn {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
+
 /* Collapsible Explorer Drawer (16 types / 24 themes) */
 .drawer {
   margin: 18px 0 42px;
@@ -2825,7 +2916,8 @@ textarea.field {
   .btns,
   .toast,
   .info-dialog,
-  .verse-link {
+  .verse-link,
+  .verse-link-group {
     display: none !important;
   }
 

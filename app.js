@@ -23,8 +23,17 @@ const confirmTitle = document.getElementById("confirmTitle");
 const confirmDesc = document.getElementById("confirmDesc");
 const confirmOkBtn = document.getElementById("confirmOkBtn");
 
+const bibleNoticeDialog = document.getElementById("bibleNoticeDialog");
+const bibleDialogRef = document.getElementById("bibleDialogRef");
+const bibleDialogRefInline = document.getElementById("bibleDialogRefInline");
+const bibleSkipSession = document.getElementById("bibleSkipSession");
+const bibleStayBtn = document.getElementById("bibleStayBtn");
+const bibleProceedLink = document.getElementById("bibleProceedLink");
+const bibleDialogCloseX = document.getElementById("bibleDialogCloseX");
+
 const STORE_KEY = SITE_META.storageKey;
 const DRAFT_KEY = SITE_META.draftKey;
+const BIBLE_SKIP_KEY = "lightJourney.skipBibleNotice.v1";
 
 const INITIAL_STATE = {
   type: null,
@@ -238,7 +247,11 @@ function bibleUrl(d) {
 }
 
 function verseLinkHtml(d) {
-  return `<a class="verse-link" href="${bibleUrl(d)}" target="_blank" rel="noopener noreferrer">閱讀完整經文（Bible Gateway 中文和合本）↗</a>`;
+  return `
+    <div class="verse-link-group">
+      <a class="verse-link" href="${bibleUrl(d)}" target="_blank" rel="noopener noreferrer" data-external-bible="true" data-ref="${esc(d.ref)}" data-title="${esc(d.title)}">閱讀完整經文（前往外部網站 Bible Gateway）↗</a>
+      <p class="verse-link-hint">將開啟外部聖經網站（僅為方便線上閱讀），亦鼓勵翻閱您手邊的聖經，對照上下文更能深入研讀。</p>
+    </div>`;
 }
 
 function noteId() {
@@ -1584,6 +1597,35 @@ function closeConfirm() {
   else confirmDialog.removeAttribute("open");
 }
 
+let activeBibleRef = "";
+
+function openBibleNotice({ url, ref, title }) {
+  activeBibleRef = ref || "這段經文";
+  bibleDialogRef.textContent = title ? `${activeBibleRef} · ${title}` : activeBibleRef;
+  bibleDialogRefInline.textContent = activeBibleRef;
+  bibleProceedLink.href = url;
+  bibleSkipSession.checked = false;
+  if (typeof bibleNoticeDialog.showModal === "function") {
+    if (!bibleNoticeDialog.open) bibleNoticeDialog.showModal();
+  } else {
+    bibleNoticeDialog.setAttribute("open", "");
+  }
+}
+
+function closeBibleNotice() {
+  if (typeof bibleNoticeDialog.close === "function" && bibleNoticeDialog.open) bibleNoticeDialog.close();
+  else bibleNoticeDialog.removeAttribute("open");
+}
+
+function persistBibleSkipIfChecked() {
+  if (!bibleSkipSession.checked) return;
+  try {
+    sessionStorage.setItem(BIBLE_SKIP_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 /* ==========================================================================
    Event Wiring
    ========================================================================== */
@@ -1635,6 +1677,21 @@ confirmDialog.addEventListener("click", (e) => {
   if (e.target === confirmDialog) closeConfirm();
 });
 
+bibleDialogCloseX.addEventListener("click", closeBibleNotice);
+bibleStayBtn.addEventListener("click", () => {
+  const refLabel = activeBibleRef;
+  persistBibleSkipIfChecked();
+  closeBibleNotice();
+  showToast(`願你在翻閱「${refLabel}」手邊聖經時，領受安靜與亮光。`);
+});
+bibleProceedLink.addEventListener("click", () => {
+  persistBibleSkipIfChecked();
+  closeBibleNotice();
+});
+bibleNoticeDialog.addEventListener("click", (e) => {
+  if (e.target === bibleNoticeDialog) closeBibleNotice();
+});
+
 document.getElementById("clearLocalDataBtn").addEventListener("click", () => {
   openConfirm(
     "清除本機暫存紀錄？",
@@ -1643,6 +1700,7 @@ document.getElementById("clearLocalDataBtn").addEventListener("click", () => {
     () => {
       try {
         localStorage.removeItem(STORE_KEY);
+        sessionStorage.removeItem(BIBLE_SKIP_KEY);
       } catch {
         /* ignore */
       }
@@ -1659,6 +1717,25 @@ document.getElementById("clearLocalDataBtn").addEventListener("click", () => {
 });
 
 document.addEventListener("click", (e) => {
+  const bibleLink = e.target.closest('a[data-external-bible="true"]');
+  if (bibleLink) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    let skip = false;
+    try {
+      skip = sessionStorage.getItem(BIBLE_SKIP_KEY) === "1";
+    } catch {
+      /* ignore */
+    }
+    if (!skip) {
+      e.preventDefault();
+      openBibleNotice({
+        url: bibleLink.href,
+        ref: bibleLink.dataset.ref || "",
+        title: bibleLink.dataset.title || ""
+      });
+    }
+    return;
+  }
   const legalTrigger = e.target.closest("[data-open-legal]");
   if (legalTrigger) {
     closeMobileNav();
@@ -1692,7 +1769,7 @@ APP.addEventListener("change", (e) => {
 
 // Keyboard shortcuts during quiz
 document.addEventListener("keydown", (e) => {
-  if (infoDialog.open || confirmDialog.open) return;
+  if (infoDialog.open || confirmDialog.open || bibleNoticeDialog.open) return;
   const tag = (e.target?.tagName || "").toLowerCase();
   if (tag === "input" || tag === "textarea" || tag === "select") return;
   const route = parseRoute();

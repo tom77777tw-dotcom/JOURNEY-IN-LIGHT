@@ -210,6 +210,37 @@
     </div>
   </dialog>
 
+  <!-- Accessible External Bible Website Notice Modal -->
+  <dialog class="info-dialog bible-dialog" id="bibleNoticeDialog" aria-labelledby="bibleDialogTitle" aria-describedby="bibleDialogDesc">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h2 id="bibleDialogTitle">即將前往外部聖經網站</h2>
+        <button type="button" class="dialog-close" id="bibleDialogCloseX" aria-label="關閉並留在目前頁面">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="bible-ref-banner">
+          <span>查閱經文</span>
+          <strong id="bibleDialogRef"></strong>
+        </div>
+        <p id="bibleDialogDesc" style="margin:0;color:var(--muted)">
+          您即將離開《光的旅程》，於新分頁前往第三方網站 <strong>Bible Gateway</strong>（中文和合本 CUV）。此外部連結僅為方便您即時線上查閱完整章節，本站與該外部網站無隸屬關係，其版面內容與隱私權政策皆由該網站獨立管理。
+        </p>
+        <div class="bible-hand-tip">
+          <strong>📖 邀請您翻閱手邊的聖經，更能深入研讀</strong>
+          <p>若您手邊有實體聖經或習慣使用的讀經工具，非常鼓勵您直接翻開 <strong id="bibleDialogRefInline"></strong> 的前後上下文，搭配紙筆劃記與靜默禱告，往往更能安靜、深入地領受神話語的整全脈絡。</p>
+        </div>
+        <label class="toggle-switch bible-skip-toggle">
+          <input type="checkbox" id="bibleSkipSession">
+          <span>本次瀏覽直接前往外部網站，不再顯示此提醒</span>
+        </label>
+      </div>
+      <div class="dialog-foot bible-dialog-foot">
+        <button type="button" class="btn secondary small-btn" id="bibleStayBtn">留在這裡，翻閱手邊聖經</button>
+        <a class="btn small-btn" id="bibleProceedLink" href="#" target="_blank" rel="noopener noreferrer">前往 Bible Gateway 閱讀 ↗</a>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite" class="toast"></div>
 
   <script src="data.js"></script>
