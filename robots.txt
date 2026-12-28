@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 
+# 注意：GitHub Pages 專案子路徑（/JOURNEY-IN-LIGHT/robots.txt）不會被搜尋引擎作為根目錄 robots.txt 讀取。
+# 建議直接於 Google Search Console 提交以下 Sitemap 網址：
 Sitemap: https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/sitemap.xml

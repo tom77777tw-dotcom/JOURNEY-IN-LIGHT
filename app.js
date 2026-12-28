@@ -57,6 +57,8 @@ let state = loadState();
 let quiz = loadDraft();
 let dailyOffset = 0;
 let themeOverride = null; // integer 0..D.length-1 or null
+let activeUnit = null; // 1..12 or null (defaults to active devotional unit)
+let themeSearch = "";
 let discussionSource = "daily";
 let editingNoteId = null;
 let autoAdvanceTimer = null;
@@ -210,9 +212,15 @@ function dateFromOffset(offset = 0) {
 
 function dayVerse(offset = 0) {
   const date = dateFromOffset(offset);
-  const n = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
-  const index = ((n % D.length) + D.length) % D.length;
-  return { d: D[index], index, key: keyDate(date), date };
+  const startOfYear = Date.UTC(date.getFullYear(), 0, 1);
+  const curDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOfYear = Math.floor((curDay - startOfYear) / 864e5) + 1;
+  const index = (dayOfYear - 1) % D.length;
+  return { d: D[index], index, dayOfYear, key: keyDate(date), date };
+}
+
+function getUnit(unitId) {
+  return DEVOTIONAL_UNITS.find((u) => u.id === unitId) || DEVOTIONAL_UNITS[0];
 }
 
 function activeDevotional() {
@@ -280,14 +288,49 @@ function pageHead(eyebrow, title, desc) {
    ========================================================================== */
 function parseRoute() {
   const raw = location.hash.replace(/^#/, "");
-  if (!raw) return { page: "home", sub: "", param: "", query: new URLSearchParams() };
+  if (!raw) return { page: "home", sub: "", param: "", query: new URLSearchParams(), badHash: "" };
   const qIdx = raw.indexOf("?");
   const pathPart = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
   const query = new URLSearchParams(qIdx >= 0 ? raw.slice(qIdx + 1) : "");
   const parts = pathPart.split("/").filter(Boolean);
-  let page = parts[0] || "home";
-  if (!["home", "explore", "result", "daily", "discuss"].includes(page)) page = "home";
-  return { page, sub: parts[1] || "", param: parts[2] || "", query };
+  const page = parts[0] || "home";
+  const sub = parts[1] || "";
+  const param = parts[2] || "";
+  if (!["home", "explore", "result", "daily", "discuss"].includes(page)) {
+    return { page: "notfound", sub, param, query, badHash: `#${raw}` };
+  }
+  if (page === "explore" && sub) {
+    if (!["quiz", "direct", "stage"].includes(sub)) {
+      return { page: "notfound", sub, param, query, badHash: `#${raw}` };
+    }
+    if (sub === "quiz") {
+      const num = parseInt(param, 10);
+      if (!/^[0-9]+$/.test(param) || num < 1 || num > QUESTIONS.length) {
+        return { page: "notfound", sub, param, query, badHash: `#${raw}` };
+      }
+    }
+  }
+  return { page, sub, param, query, badHash: "" };
+}
+
+function viewNotFound(badHash) {
+  return `
+    <div class="container">
+      <section class="not-found-box">
+        <img class="not-found-emblem" src="assets/logo-192.png?v=2" alt="" aria-hidden="true" width="76" height="76">
+        <div class="eyebrow" style="justify-content:center;margin-bottom:8px">頁面不存在</div>
+        <div class="not-found-code">404</div>
+        <h1>找不到此頁</h1>
+        <p class="muted" style="margin:14px 0 10px">無法辨識的頁面路徑：<code>${esc(badHash)}</code></p>
+        <p class="muted" style="margin:0 0 26px">可能是書籤或分享連結輸入有誤。你可以回到首頁，或直接前往下列常用頁面。</p>
+        <div class="btns" style="justify-content:center">
+          ${linkBtn("返回首頁", "home")}
+          ${linkBtn("開始性格探索", "explore", "secondary")}
+          ${linkBtn("今日靈修", "daily", "secondary")}
+          ${linkBtn("我的導讀", "result", "ghost")}
+        </div>
+      </section>
+    </div>`;
 }
 
 function navigate(hash, { replace = false, resetScroll = true } = {}) {
@@ -452,7 +495,7 @@ function viewHome() {
             <span>20 道自我探索題</span>
             <span>16 種生命稱號</span>
             <span>4 個人生階段</span>
-            <span>24 則每日靈修</span>
+            <span>365 則年度靈修</span>
           </div>
         </div>
         <div class="hero-media">
@@ -707,12 +750,18 @@ function resolveResultContext(query) {
 }
 
 function viewResult(query) {
+  const rawQueryType = (query.get("type") || "").trim();
+  const invalidTypeWarning =
+    rawQueryType && !P[rawQueryType.toUpperCase()]
+      ? `<div class="callout-warn" style="margin:20px 0 0"><strong>提醒：</strong>無法辨識連結中的性格類型代碼「${esc(rawQueryType)}」，以下改為顯示你本機已儲存的導讀或引導重新探索。</div>`
+      : "";
   const ctx = resolveResultContext(query);
   const p = getProfile(ctx.type);
   if (!p) {
     return `
       <div class="container">
-        ${pageHead("我的導讀", "找到你的專屬導讀", "先完成 20 題自我探索，或直接選擇已知的性格類型，即可開啟你的生命稱號與個人化經文。")}
+        ${invalidTypeWarning}
+        ${pageHead("我的導讀", "找到你的個人化導讀", "先完成 20 題自我探索，或直接選擇已知的性格類型，即可開啟你的生命稱號與個人化經文。")}
         <div class="empty" style="margin:10px 0 48px">
           <h2 style="font-size:1.55rem;margin-bottom:10px">尚未建立你的性格結果</h2>
           <p class="muted" style="margin-bottom:22px">只需 3–5 分鐘，即可在這個季節收到一份貼近自己的聖經導讀。</p>
@@ -771,6 +820,7 @@ function viewResult(query) {
 
   return `
     <div class="container">
+      ${invalidTypeWarning}
       ${sharedBanner}
       <section class="result-hero">
         <div>
@@ -779,7 +829,7 @@ function viewResult(query) {
           <p>${esc(p[1])}</p>
           <div class="btns">
             ${btn("下載導讀圖卡 (.png)", "exportCard", "light")}
-            ${btn("複製專屬連結", "copyResultLink", "on-dark")}
+            ${btn("複製結果分享連結", "copyResultLink", "on-dark")}
             ${btn("分享文字導讀", "shareResult", "on-dark")}
           </div>
         </div>
@@ -795,6 +845,7 @@ function viewResult(query) {
         ${btn("重新探索", "resetQuiz", "secondary small-btn")}
         ${btn("帶去一起討論", "discussResult", "secondary small-btn")}
         <button type="button" class="btn ghost small-btn" data-open-legal="disclaimer">ⓘ 非正式測驗警語</button>
+        ${btn("清除所有本機資料", "clearAllData", "danger-ghost small-btn")}
       </div>
 
       ${spectrumHtml}
@@ -913,7 +964,7 @@ function viewDaily() {
 
   return `
     <div class="container">
-      ${pageHead("每日靈修", "今日與神同行", "每天一段經文，一個默想，一個可以實踐的小行動。也可以自由瀏覽全部 24 則靈修主題或回顧過往紀錄。")}
+      ${pageHead("每日靈修 · 年度 365 則循環", "今日與神同行", "每天一段經文，一個默想，一個可以實踐的小行動。完整收錄 12 大主題單元共 365 則靈修，每年自動依日期循環。")}
       <div class="daily-layout">
         <article class="card daily-verse">
           <div class="daily-datebar">
@@ -925,7 +976,10 @@ function viewDaily() {
             <button type="button" class="date-button" data-action="dayNext" aria-label="後一天" ${dailyOffset === 0 && !isCustomTheme ? "disabled" : ""}>›</button>
           </div>
           ${dailyOffset < 0 || isCustomTheme ? `<div style="margin-bottom:12px">${btn("返回今日經文", "dayToday", "ghost small-btn")}</div>` : ""}
-          <div class="eyebrow">靈修主題 ${index + 1} / ${D.length}</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:4px">
+            <div class="eyebrow">第 ${index + 1} / ${D.length} 則（每年 ${D.length} 則循環）</div>
+            <span class="cycle-badge">單元 ${d.unit} · ${esc(getUnit(d.unit).name)}</span>
+          </div>
           <h2>${esc(d.title)}</h2>
           <blockquote>「${esc(d.verse)}」</blockquote>
           <p class="reference">${esc(d.ref)} <small>（中文和合本經文摘錄）</small></p>
@@ -988,19 +1042,68 @@ function viewDaily() {
         </aside>
       </div>
 
-      <details class="drawer" ${isCustomTheme ? "open" : ""}>
-        <summary>瀏覽全部 ${D.length} 則靈修主題</summary>
+      ${renderThemeBrowser(index, d.unit, isCustomTheme)}
+    </div>`;
+}
+
+function getFilteredThemes(selectedUnitId, searchQuery) {
+  const q = (searchQuery || "").trim().toLowerCase();
+  const list = [];
+  for (let i = 0; i < D.length; i++) {
+    const item = D[i];
+    if (q) {
+      const hay = `${i + 1} ${item.title} ${item.ref} ${item.query} ${item.verse} ${getUnit(item.unit).name}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    } else if (item.unit !== selectedUnitId) {
+      continue;
+    }
+    list.push({ item, idx: i });
+  }
+  return list;
+}
+
+function renderThemeGridInner(activeIndex, selectedUnitId, searchQuery) {
+  const list = getFilteredThemes(selectedUnitId, searchQuery);
+  if (!list.length) {
+    return `<div class="empty" style="grid-column:1/-1;padding:24px">找不到符合「${esc(searchQuery)}」的靈修主題，請嘗試其他關鍵字（例如：詩篇、平安、家庭）。</div>`;
+  }
+  return list
+    .map(({ item, idx }) => `
+      <button type="button" class="theme-chip ${idx === activeIndex ? "active" : ""}" data-action="pickTheme" data-index="${idx}">
+        <strong>${idx + 1}. ${esc(item.title)}</strong>
+        <small>${esc(item.ref)}</small>
+      </button>`)
+    .join("");
+}
+
+function renderThemeBrowser(activeIndex, currentUnitId, isOpen) {
+  const selectedUnitId = activeUnit || currentUnitId || 1;
+  const u = getUnit(selectedUnitId);
+  const filtered = getFilteredThemes(selectedUnitId, themeSearch);
+  const countText = themeSearch.trim()
+    ? `搜尋到 ${filtered.length} 則`
+    : `單元 ${u.id} 共 ${filtered.length} 則（第 ${u.start + 1}–${u.end + 1} 則）`;
+  return `
+      <details class="drawer" id="themeDrawer" ${isOpen || themeSearch.trim() ? "open" : ""}>
+        <summary>瀏覽全部 ${D.length} 則年度靈修主題（12 主題單元與搜尋）</summary>
         <div class="drawer-body">
-          <div class="theme-index-grid">
-            ${D.map((item, idx) => `
-              <button type="button" class="theme-chip ${idx === index ? "active" : ""}" data-action="pickTheme" data-index="${idx}">
-                <strong>${idx + 1}. ${esc(item.title)}</strong>
-                <small>${esc(item.ref)}</small>
-              </button>`).join("")}
+          <div class="theme-browser-controls">
+            <div class="theme-search-row">
+              <label class="sr-only" for="themeSearchInput">搜尋靈修主題、經文或書卷</label>
+              <input type="search" id="themeSearchInput" class="theme-search" value="${esc(themeSearch)}" placeholder="搜尋 365 則靈修：主題、書卷或經文關鍵字（如：詩篇、平安、家庭）">
+              <span class="theme-count" id="themeCount">${countText}</span>
+            </div>
+            <div class="unit-tabs" role="tablist" aria-label="年度靈修 12 主題單元">
+              ${DEVOTIONAL_UNITS.map((unit) => `
+                <button type="button" role="tab" aria-selected="${!themeSearch.trim() && unit.id === selectedUnitId}" class="unit-tab ${!themeSearch.trim() && unit.id === selectedUnitId ? "active" : ""}" data-action="pickUnit" data-unit="${unit.id}">${unit.id}. ${esc(unit.name)}</button>`).join("")}
+            </div>
+            <p class="unit-desc" id="unitDesc">${themeSearch.trim() ? "目前顯示跨單元搜尋結果，清空關鍵字即可回到所選單元。" : `${esc(u.name)}：${esc(u.desc)}`}</p>
+          </div>
+          <div class="theme-index-grid" id="themeIndexGrid">
+            ${renderThemeGridInner(activeIndex, selectedUnitId, themeSearch)}
           </div>
         </div>
-      </details>
-    </div>`;
+      </details>`;
 }
 
 function getTopic() {
@@ -1072,7 +1175,7 @@ function viewDiscuss() {
 
   return `
     <div class="container">
-      ${pageHead("一同走在光中", "一起討論與分享", "把經文帶進真實的關係：在家庭、朋友或教會小組中，彼此聆聽、分享領受與互相代禱。")}
+      ${pageHead("小組討論題本 · 本機筆記", "一起討論與分享", "挑選經文討論題並複製分享給家庭、朋友或教會小組。此頁撰寫的討論筆記僅保存於您的本機瀏覽器，非公開留言板或雲端同步聊天室。")}
       <div class="discuss-layout">
         <section class="card">
           <h2 style="font-size:1.52rem;margin:0 0 6px">今天的討論題</h2>
@@ -1165,6 +1268,7 @@ function render() {
   else if (route.page === "result") html = viewResult(route.query);
   else if (route.page === "daily") html = viewDaily();
   else if (route.page === "discuss") html = viewDiscuss();
+  else html = viewNotFound(route.badHash);
   APP.innerHTML = html;
 
   document.querySelectorAll("nav [data-page]").forEach((a) => {
@@ -1183,7 +1287,8 @@ function render() {
     explore: "性格探索｜光的旅程",
     result: "我的導讀｜光的旅程",
     daily: "每日靈修｜光的旅程",
-    discuss: "一起討論｜光的旅程"
+    discuss: "一起討論｜光的旅程",
+    notfound: "找不到此頁｜光的旅程"
   };
   document.title = titles[route.page] || titles.home;
 }
@@ -1222,7 +1327,24 @@ function buildShareLink(type, stageId, name) {
   return `${base}#result?${params.toString()}`;
 }
 
-async function copyText(text, successMsg = "已複製，可以貼到 LINE 或其他通訊軟體。") {
+const feedbackTimers = new WeakMap();
+
+function flashButtonFeedback(btnEl, label = "✓ 已複製到剪貼簿") {
+  if (!btnEl || typeof btnEl.textContent !== "string") return;
+  if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent;
+  btnEl.dataset.copied = "true";
+  btnEl.textContent = label;
+  const prev = feedbackTimers.get(btnEl);
+  if (prev) clearTimeout(prev);
+  const t = setTimeout(() => {
+    btnEl.textContent = btnEl.dataset.origLabel;
+    delete btnEl.dataset.copied;
+    feedbackTimers.delete(btnEl);
+  }, 2200);
+  feedbackTimers.set(btnEl, t);
+}
+
+async function copyText(text, successMsg = "已複製到剪貼簿，可直接貼到 LINE 或社群軟體。", triggerBtn = null) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
@@ -1236,23 +1358,25 @@ async function copyText(text, successMsg = "已複製，可以貼到 LINE 或其
       el.remove();
       if (!ok) throw new Error("copy failed");
     }
+    if (triggerBtn) flashButtonFeedback(triggerBtn, "✓ 已複製到剪貼簿");
     showToast(successMsg);
   } catch {
     showToast(`無法自動複製，請手動複製：${text.slice(0, 60)}`);
   }
 }
 
-async function shareText(text, title = "光的旅程") {
+async function shareText(text, title = "光的旅程", triggerBtn = null) {
   try {
     if (navigator.share) {
       await navigator.share({ title, text });
+      if (triggerBtn) flashButtonFeedback(triggerBtn, "✓ 已分享");
       showToast("分享已完成。");
       return;
     }
   } catch (err) {
     if (err && err.name === "AbortError") return;
   }
-  await copyText(text);
+  await copyText(text, "已複製分享文字到剪貼簿，可直接貼到 LINE 或社群軟體。", triggerBtn);
 }
 
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 10) {
@@ -1692,29 +1816,45 @@ bibleNoticeDialog.addEventListener("click", (e) => {
   if (e.target === bibleNoticeDialog) closeBibleNotice();
 });
 
-document.getElementById("clearLocalDataBtn").addEventListener("click", () => {
-  openConfirm(
-    "清除本機暫存紀錄？",
-    "這將移除此瀏覽器中保存的性格探索結果、讀經打卡、靈修筆記與討論紀錄，且無法復原。建議先至每日靈修頁匯出備份。",
-    "確定清除",
-    () => {
-      try {
-        localStorage.removeItem(STORE_KEY);
-        sessionStorage.removeItem(BIBLE_SKIP_KEY);
-      } catch {
-        /* ignore */
-      }
-      clearDraft();
-      state = clone(INITIAL_STATE);
-      dailyOffset = 0;
-      themeOverride = null;
-      editingNoteId = null;
-      applyFontPreference();
-      navigate("home");
-      showToast("已清除本機所有暫存紀錄。");
+function removePrefixedKeys(storage, prefix) {
+  try {
+    const keys = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(prefix)) keys.push(k);
     }
+    keys.forEach((k) => storage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearAllLocalData() {
+  removePrefixedKeys(localStorage, "lightJourney.");
+  removePrefixedKeys(sessionStorage, "lightJourney.");
+  clearDraft();
+  state = clone(INITIAL_STATE);
+  dailyOffset = 0;
+  themeOverride = null;
+  activeUnit = null;
+  themeSearch = "";
+  discussionSource = "daily";
+  editingNoteId = null;
+  applyFontPreference();
+  navigate("home");
+  showToast("已完整清除此瀏覽器中的所有本機紀錄與偏好設定。");
+}
+
+function promptClearAllLocalData() {
+  openConfirm(
+    "清除所有本機資料與偏好設定？",
+    "這將完整移除此瀏覽器中保存的性格探索結果、作答草稿、讀經打卡、靈修與討論筆記、舒適大字偏好、自動跳題開關，以及外部聖經提醒的本次瀏覽設定，且無法復原。建議先至每日靈修頁匯出備份。",
+    "確定全部清除",
+    clearAllLocalData
   );
-});
+}
+
+document.getElementById("clearLocalDataBtn").addEventListener("click", promptClearAllLocalData);
 
 document.addEventListener("click", (e) => {
   const bibleLink = e.target.closest('a[data-external-bible="true"]');
@@ -1745,7 +1885,7 @@ document.addEventListener("click", (e) => {
   const copyEmailBtn = e.target.closest("[data-copy-email]");
   if (copyEmailBtn) {
     const email = copyEmailBtn.dataset.copyEmail || SITE_META.contactEmail;
-    copyText(email, `已複製站長信箱：${email}`);
+    copyText(email, `已複製站長信箱：${email}`, copyEmailBtn);
   }
 });
 
@@ -1757,6 +1897,27 @@ APP.addEventListener("input", (e) => {
   } else if (e.target.id === "discussionNote") {
     const c = document.getElementById("discussionCount");
     if (c) c.textContent = `${e.target.value.length} / 3000`;
+  } else if (e.target.id === "themeSearchInput") {
+    themeSearch = e.target.value;
+    const active = activeDevotional();
+    const selUnit = activeUnit || active.d.unit || 1;
+    const list = getFilteredThemes(selUnit, themeSearch);
+    const grid = document.getElementById("themeIndexGrid");
+    const cnt = document.getElementById("themeCount");
+    const desc = document.getElementById("unitDesc");
+    if (grid) grid.innerHTML = renderThemeGridInner(active.index, selUnit, themeSearch);
+    if (cnt) {
+      const u = getUnit(selUnit);
+      cnt.textContent = themeSearch.trim()
+        ? `搜尋到 ${list.length} 則`
+        : `單元 ${u.id} 共 ${list.length} 則（第 ${u.start + 1}–${u.end + 1} 則）`;
+    }
+    if (desc) {
+      const u = getUnit(selUnit);
+      desc.textContent = themeSearch.trim()
+        ? "目前顯示跨單元搜尋結果，清空關鍵字即可回到所選單元。"
+        : `${u.name}：${u.desc}`;
+    }
   }
 });
 
@@ -1953,26 +2114,30 @@ APP.addEventListener("click", (e) => {
       break;
     }
 
+    case "clearAllData":
+      promptClearAllLocalData();
+      break;
+
     case "copyResultLink": {
       const ctx = resolveResultContext(parseRoute().query);
       const url = buildShareLink(ctx.type, ctx.stageId, ctx.name);
-      copyText(url, "已複製專屬導讀連結，分享給親友也不會覆蓋對方的紀錄。");
+      copyText(url, "已複製結果分享連結（以網址參數唯讀預覽，不會覆蓋對方紀錄）。", b);
       break;
     }
 
     case "shareToday":
-      shareText(readingText(dayVerse(0).d));
+      shareText(readingText(dayVerse(0).d), "光的旅程｜今日經文", b);
       break;
 
     case "shareResult": {
       const ctx = resolveResultContext(parseRoute().query);
-      shareText(resultText(false, ctx));
+      shareText(resultText(false, ctx), "光的旅程｜我的導讀", b);
       break;
     }
 
     case "shareStage": {
       const ctx = resolveResultContext(parseRoute().query);
-      shareText(resultText(true, ctx));
+      shareText(resultText(true, ctx), "光的旅程｜人生階段導讀", b);
       break;
     }
 
@@ -1999,6 +2164,8 @@ APP.addEventListener("click", (e) => {
 
     case "dayToday":
       themeOverride = null;
+      activeUnit = null;
+      themeSearch = "";
       dailyOffset = 0;
       navigate("daily", { replace: true });
       break;
@@ -2009,8 +2176,19 @@ APP.addEventListener("click", (e) => {
       render();
       break;
 
+    case "pickUnit":
+      activeUnit = Number(b.dataset.unit) || 1;
+      themeSearch = "";
+      render();
+      {
+        const drawer = document.getElementById("themeDrawer");
+        if (drawer) drawer.open = true;
+      }
+      break;
+
     case "pickTheme":
       themeOverride = Number(b.dataset.index);
+      activeUnit = D[themeOverride]?.unit || activeUnit;
       render();
       window.scrollTo({ top: 0 });
       break;
@@ -2043,7 +2221,7 @@ APP.addEventListener("click", (e) => {
         showToast("請先寫下你的靈修筆記。");
         return;
       }
-      shareText(`${readingText(activeDevotional().d)}\n\n我的靈修領受：\n${j}`);
+      shareText(`${readingText(activeDevotional().d)}\n\n我的靈修領受：\n${j}`, "光的旅程｜靈修筆記", b);
       break;
     }
 
@@ -2052,7 +2230,7 @@ APP.addEventListener("click", (e) => {
       break;
 
     case "shareDaily":
-      shareText(readingText(activeDevotional().d));
+      shareText(readingText(activeDevotional().d), "光的旅程｜每日靈修", b);
       break;
 
     case "discussDaily":
@@ -2079,11 +2257,11 @@ APP.addEventListener("click", (e) => {
       break;
 
     case "shareTopic":
-      shareText(topicText());
+      shareText(topicText(), "光的旅程｜討論題", b);
       break;
 
     case "copyTopic":
-      copyText(topicText());
+      copyText(topicText(), "已複製討論題文字到剪貼簿。", b);
       break;
 
     case "saveDiscussion": {
@@ -2138,7 +2316,7 @@ APP.addEventListener("click", (e) => {
     case "shareNote": {
       const n = state.notes.find((x) => x.id === b.dataset.id);
       if (n) {
-        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程`);
+        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程`, "光的旅程｜討論筆記", b);
       }
       break;
     }
