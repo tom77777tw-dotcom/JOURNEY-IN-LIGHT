@@ -3877,6 +3877,210 @@ html[data-font="xlarge"] .topbar .profile-nav {
 }
 
 /* ==========================================================================
+   IG / Facebook Social Share Center Modal
+   ========================================================================== */
+.info-dialog.share-dialog {
+  width: min(780px, calc(100vw - 24px));
+  max-height: min(90vh, 840px);
+}
+
+.info-dialog.share-dialog .dialog-shell {
+  max-height: min(90vh, 840px);
+}
+
+.share-dialog-head-text {
+  min-width: 0;
+}
+
+.share-dialog-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.share-modal-grid {
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.share-preview-col {
+  display: grid;
+  gap: 10px;
+}
+
+.display-segmented.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.share-preview-stage {
+  background: var(--cream-soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-preview-img {
+  max-height: 360px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  object-fit: contain;
+  display: block;
+}
+
+.share-preview-img[hidden],
+.share-preview-loading[hidden] {
+  display: none;
+}
+
+.share-preview-meta,
+.share-preview-loading {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+}
+
+.share-actions-col {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.share-channel-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cream-soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.share-channel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dark);
+  font-size: 0.96rem;
+}
+
+.share-channel-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.channel-ig .share-channel-icon {
+  background: linear-gradient(135deg, #8a2368, #b82952 55%, #b3471e);
+}
+
+.channel-fb .share-channel-icon {
+  background: #1858b8;
+}
+
+.share-channel-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.share-channel-btns,
+.share-channel-sub,
+.share-other-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.share-channel-btns .btn,
+.share-channel-sub .btn,
+.share-other-btns .btn {
+  min-height: 44px;
+}
+
+.btn.share-btn-fb {
+  background: #1858b8;
+  border-color: #1858b8;
+  color: #fff;
+}
+
+.btn.share-btn-fb:hover {
+  background: #134899;
+  border-color: #134899;
+}
+
+.btn.share-btn-ig {
+  background: linear-gradient(135deg, #8a2368, #b82952 55%, #b3471e);
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn.share-btn-ig:hover {
+  background: linear-gradient(135deg, #731c56, #9d2044 55%, #963b17);
+}
+
+.share-caption-box {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.share-caption-textarea {
+  min-height: 76px;
+  max-height: 148px;
+  font-size: 0.84rem;
+  line-height: 1.52;
+  resize: vertical;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .share-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .share-preview-stage {
+    min-height: 180px;
+  }
+
+  .share-preview-img {
+    max-height: 250px;
+  }
+
+  .share-channel-btns .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .share-channel-sub .btn,
+  .share-other-btns .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
    Windows High Contrast / Forced Colors Accessibility Mode
    ========================================================================== */
 @media (forced-colors: active) {
@@ -3907,7 +4111,10 @@ html[data-font="xlarge"] .topbar .profile-nav {
   .drawer,
   .axis-near-badge,
   .cycle-badge,
-  .tag {
+  .tag,
+  .share-channel-card,
+  .share-preview-stage,
+  .share-caption-box {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
     color: CanvasText !important;
@@ -3924,6 +4131,8 @@ html[data-font="xlarge"] .topbar .profile-nav {
   }
 
   .btn,
+  .btn.share-btn-fb,
+  .btn.share-btn-ig,
   .seg-btn,
   .unit-tab,
   .topic-selector button,

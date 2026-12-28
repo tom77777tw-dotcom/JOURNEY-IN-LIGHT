@@ -286,6 +286,82 @@
     </div>
   </dialog>
 
+  <!-- Accessible IG / Facebook Social Share Center Modal -->
+  <dialog class="info-dialog share-dialog" id="shareDialog" aria-labelledby="shareDialogTitle" aria-describedby="shareDialogSubtitle">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <div class="share-dialog-head-text">
+          <h2 id="shareDialogTitle">分享至 IG / Facebook</h2>
+          <p class="share-dialog-subtitle" id="shareDialogSubtitle"></p>
+        </div>
+        <button type="button" class="dialog-close" id="shareDialogCloseX" aria-label="關閉分享視窗">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="share-modal-grid">
+          <div class="share-preview-col">
+            <div class="display-segmented cols-2 share-format-switch" role="radiogroup" aria-label="選擇分享圖卡比例">
+              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-share-format="story">IG 限動<small>9:16</small></button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-share-format="post">IG / FB 貼文<small>4:5</small></button>
+            </div>
+            <div class="share-preview-stage">
+              <div class="share-preview-loading" id="sharePreviewLoading">正在產生高畫質圖卡…</div>
+              <img id="shareCardPreviewImg" class="share-preview-img" alt="社群分享圖卡預覽" hidden>
+              <span class="share-preview-meta" id="sharePreviewMeta">1080 × 1920 · IG / FB 限時動態</span>
+            </div>
+          </div>
+
+          <div class="share-actions-col">
+            <section class="share-channel-card channel-ig" aria-label="Instagram 分享">
+              <div class="share-channel-head">
+                <span class="share-channel-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                </span>
+                <strong>Instagram 限動／貼文</strong>
+              </div>
+              <p class="share-channel-hint" id="shareIgHint">IG 網頁不支援直接帶圖發文；點擊下方即可一次下載高畫質圖卡並複製推薦文案。</p>
+              <div class="share-channel-btns">
+                <button type="button" class="btn share-btn-ig" id="shareIgPrimaryBtn">下載圖卡並複製 IG 文案</button>
+                <button type="button" class="btn secondary small-btn" id="shareIgDownloadBtn" hidden>下載圖卡 (.png)</button>
+              </div>
+              <div class="share-channel-sub">
+                <button type="button" class="btn ghost small-btn" id="shareCopyLinkBtn">複製 IG 連結貼紙網址</button>
+                <a class="btn ghost small-btn" id="shareOpenIgLink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">開啟 Instagram ↗</a>
+              </div>
+            </section>
+
+            <section class="share-channel-card channel-fb" aria-label="Facebook 分享">
+              <div class="share-channel-head">
+                <span class="share-channel-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
+                </span>
+                <strong>Facebook 動態／圖卡</strong>
+              </div>
+              <p class="share-channel-hint" id="shareFbHint">將開啟 Facebook 分享視窗顯示專屬封面預覽卡，並自動複製貼文文案方便直接貼上。</p>
+              <div class="share-channel-btns">
+                <a class="btn share-btn-fb" id="shareFbLink" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">分享到 Facebook ↗</a>
+                <button type="button" class="btn secondary small-btn" id="shareDownloadPngBtn">下載圖卡給 FB 發文</button>
+              </div>
+            </section>
+
+            <div class="share-caption-box">
+              <label class="form-label" for="shareCaptionPreview" style="margin-top:0">推薦社群文案（含標籤與連結）</label>
+              <textarea id="shareCaptionPreview" class="field share-caption-textarea" rows="3" readonly></textarea>
+              <div class="share-other-btns">
+                <button type="button" class="btn secondary small-btn" id="shareCopyCaptionBtn">複製社群文案</button>
+                <button type="button" class="btn secondary small-btn" id="shareCopyFullTextBtn">複製完整文字</button>
+                <button type="button" class="btn ghost small-btn" id="shareNativeBtn" hidden>系統分享（LINE 等）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <small>零追蹤設計：本站不載入 Meta 追蹤碼，僅於點擊後開啟分享視窗或於本機匯出圖卡。</small>
+        <button type="button" class="btn small-btn" id="shareDialogCloseBtn">完成關閉</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite" class="toast"></div>
 
   <script src="devotionals.js"></script>

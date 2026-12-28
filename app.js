@@ -41,6 +41,26 @@ const bibleStayBtn = document.getElementById("bibleStayBtn");
 const bibleProceedLink = document.getElementById("bibleProceedLink");
 const bibleDialogCloseX = document.getElementById("bibleDialogCloseX");
 
+const shareDialog = document.getElementById("shareDialog");
+const shareDialogTitle = document.getElementById("shareDialogTitle");
+const shareDialogSubtitle = document.getElementById("shareDialogSubtitle");
+const shareDialogCloseX = document.getElementById("shareDialogCloseX");
+const shareDialogCloseBtn = document.getElementById("shareDialogCloseBtn");
+const sharePreviewLoading = document.getElementById("sharePreviewLoading");
+const shareCardPreviewImg = document.getElementById("shareCardPreviewImg");
+const sharePreviewMeta = document.getElementById("sharePreviewMeta");
+const shareIgHint = document.getElementById("shareIgHint");
+const shareIgPrimaryBtn = document.getElementById("shareIgPrimaryBtn");
+const shareIgDownloadBtn = document.getElementById("shareIgDownloadBtn");
+const shareCopyLinkBtn = document.getElementById("shareCopyLinkBtn");
+const shareFbHint = document.getElementById("shareFbHint");
+const shareFbLink = document.getElementById("shareFbLink");
+const shareDownloadPngBtn = document.getElementById("shareDownloadPngBtn");
+const shareCaptionPreview = document.getElementById("shareCaptionPreview");
+const shareCopyCaptionBtn = document.getElementById("shareCopyCaptionBtn");
+const shareCopyFullTextBtn = document.getElementById("shareCopyFullTextBtn");
+const shareNativeBtn = document.getElementById("shareNativeBtn");
+
 const STORE_KEY = SITE_META.storageKey;
 const DRAFT_KEY = SITE_META.draftKey;
 const BIBLE_SKIP_KEY = "lightJourney.skipBibleNotice.v1";
@@ -74,6 +94,12 @@ let editingNoteId = null;
 let autoAdvanceTimer = null;
 let toastTimer = null;
 let pendingConfirmAction = null;
+let currentSharePayload = null;
+let currentShareFormat = "story";
+let currentShareBlob = null;
+let currentShareFile = null;
+let currentSharePreviewUrl = null;
+let shareRenderSeq = 0;
 
 /* ==========================================================================
    Storage & Utilities
@@ -595,7 +621,7 @@ function viewHome() {
             <p class="verse-home-ref">${esc(d.ref)} · ${esc(d.title)}</p>
             <div class="btns">
               ${linkBtn("開始今日靈修", "daily", "light")}
-              ${btn("分享經文", "shareToday", "on-dark")}
+              ${btn("分享經文（IG / FB）", "shareToday", "on-dark")}
             </div>
           </article>
 
@@ -1008,9 +1034,9 @@ function viewResult(query) {
           <h1>${displayName}${esc(p[0])}</h1>
           <p>${esc(p[1])}</p>
           <div class="btns">
-            ${btn("下載導讀圖卡 (.png)", "exportCard", "light")}
-            ${btn("複製結果分享連結", "copyResultLink", "on-dark")}
-            ${btn("分享文字導讀", "shareResult", "on-dark")}
+            ${btn("分享至 IG / FB", "shareResult", "light")}
+            ${btn("下載導讀圖卡 (.png)", "exportCard", "on-dark")}
+            ${btn("複製分享連結", "copyResultLink", "on-dark")}
           </div>
         </div>
         <div class="type-mark type-mark-illustrated">
@@ -1088,7 +1114,7 @@ function viewResult(query) {
               <p>${esc(s.question)}</p>
             </div>
             <div class="btns" style="margin-top:20px">
-              ${btn("分享此階段導讀", "shareStage", "secondary")}
+              ${btn("分享此階段（IG / FB）", "shareStage", "secondary")}
               ${btn("前往小組討論 →", "discussResult")}
             </div>
           </article>
@@ -1185,7 +1211,7 @@ function viewDaily() {
             <p>${esc(d.act)}</p>
           </div>
           <div class="btns" style="margin-top:24px">
-            ${btn("分享經文與反思", "shareDaily", "secondary")}
+            ${btn("分享經文與反思（IG / FB）", "shareDaily", "secondary")}
             ${btn("帶去一起討論 →", "discussDaily")}
           </div>
         </article>
@@ -1285,7 +1311,7 @@ function renderThemeBrowser(activeIndex, currentUnitId, isOpen) {
           <div class="theme-browser-controls">
             <div class="theme-search-row">
               <label class="sr-only" for="themeSearchInput">搜尋靈修主題、經文或書卷</label>
-              <input type="search" id="themeSearchInput" class="theme-search" value="${esc(themeSearch)}" placeholder="搜尋 365 則靈修：主題、書卷或經文關鍵字（如：詩篇、平安、家庭）">
+              <input type="search" id="themeSearchInput" class="theme-search" value="${esc(themeSearch)}" placeholder="搜尋主題、書卷或經文">
               <span class="theme-count" id="themeCount">${countText}</span>
             </div>
             <div class="unit-tabs" role="tablist" aria-label="年度靈修 12 主題單元">
@@ -1394,7 +1420,7 @@ function viewDiscuss() {
             <p>${esc(t.extra)}</p>
           </div>
           <div class="btns" style="margin:22px 0 8px">
-            ${btn("分享討論題", "shareTopic")}
+            ${btn("分享討論題（IG / FB）", "shareTopic")}
             ${btn("複製討論題文字", "copyTopic", "secondary")}
           </div>
           <div class="list-item">
@@ -1415,7 +1441,7 @@ function viewDiscuss() {
         <aside class="daily-aside">
           <section class="card">
             <h3 style="margin-bottom:6px;font-family:var(--font-serif)">我的討論紀錄（${state.notes.length}）</h3>
-            <p class="muted" style="font-size:.89rem;margin-bottom:0">紀錄僅存於本機瀏覽器，可主動分享至 LINE 或其他通訊軟體。</p>
+            <p class="muted" style="font-size:.89rem;margin-bottom:0">紀錄僅存於本機瀏覽器，可主動分享至 Instagram、Facebook、LINE 或其他社群軟體。</p>
             ${notesHtml}
           </section>
 
@@ -1600,10 +1626,12 @@ async function copyText(text, successMsg = "已複製到剪貼簿，可直接貼
   }
 }
 
-async function shareText(text, title = "光的旅程", triggerBtn = null) {
+async function shareText(text, title = "光的旅程", triggerBtn = null, url = "") {
   try {
     if (navigator.share) {
-      await navigator.share({ title, text });
+      const payload = { title, text };
+      if (url && /^https?:\/\//i.test(url)) payload.url = url;
+      await navigator.share(payload);
       if (triggerBtn) flashButtonFeedback(triggerBtn, "✓ 已分享");
       showToast("分享已完成。");
       return;
@@ -1614,8 +1642,60 @@ async function shareText(text, title = "光的旅程", triggerBtn = null) {
   await copyText(text, "已複製分享文字到剪貼簿，可直接貼到 LINE 或社群軟體。", triggerBtn);
 }
 
+async function waitFontsReady(timeoutMs = 450) {
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, timeoutMs))
+      ]);
+    }
+  } catch {
+    /* ignore font loading issues in offline/sandbox environments */
+  }
+}
+
+function canvasToBlob(canvas) {
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob((blob) => resolve(blob || null), "image/png");
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function canSharePngFile(file) {
+  try {
+    return Boolean(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+  } catch {
+    return false;
+  }
+}
+
+function buildFacebookSharerUrl(canonicalUrl, quoteText = "") {
+  const safeUrl = typeof canonicalUrl === "string" && /^https:\/\//i.test(canonicalUrl)
+    ? canonicalUrl
+    : SITE_META.canonicalUrl;
+  const params = new URLSearchParams({ u: safeUrl });
+  const trimmedQuote = String(quoteText || "").trim().slice(0, 360);
+  if (trimmedQuote) params.set("quote", trimmedQuote);
+  return `https://www.facebook.com/sharer/sharer.php?${params.toString()}`;
+}
+
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 10) {
-  const chars = Array.from(text);
+  const chars = Array.from(String(text || ""));
   let line = "";
   let lineCount = 0;
   for (let i = 0; i < chars.length; i++) {
@@ -1625,24 +1705,27 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 10) {
       y += lineHeight;
       line = "";
       lineCount++;
-      if (lineCount >= maxLines) return y;
+      if (lineCount >= maxLines) {
+        return y;
+      }
       continue;
     }
     const testLine = line + ch;
     if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+      if (lineCount + 1 >= maxLines) {
+        const clipped = line.length > 1 ? `${line.slice(0, -1)}…` : `${line}…`;
+        ctx.fillText(clipped, x, y);
+        return y + lineHeight;
+      }
       ctx.fillText(line, x, y);
       y += lineHeight;
       line = ch;
       lineCount++;
-      if (lineCount >= maxLines) {
-        ctx.fillText(`${line.slice(0, -1)}…`, x, y);
-        return y + lineHeight;
-      }
     } else {
       line = testLine;
     }
   }
-  if (line) {
+  if (line && lineCount < maxLines) {
     ctx.fillText(line, x, y);
     y += lineHeight;
   }
@@ -1669,59 +1752,229 @@ function loadImage(src) {
   });
 }
 
-async function exportResultCardPng(ctxInfo) {
+function drawBrandEmblem(ctx, logoImg, x, y, size) {
+  if (logoImg) {
+    ctx.drawImage(logoImg, x, y, size, size);
+    return;
+  }
+  drawRoundedRect(ctx, x + 4, y + 6, size - 12, size - 12, Math.round(size * 0.22));
+  ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.72)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#f2dca2";
+  ctx.font = `600 ${Math.round(size * 0.46)}px "Noto Serif TC", "Songti TC", serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("光", x + size / 2 - 2, y + size / 2);
+}
+
+function drawPillBadge(ctx, text, cx, y, bgColor, strokeColor, textColor, font = '700 20px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif', padX = 24, height = 40) {
+  ctx.font = font;
+  const w = Math.min(Math.max(ctx.measureText(text).width + padX * 2, 120), 920);
+  drawRoundedRect(ctx, cx - w / 2, y, w, height, height / 2);
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  if (strokeColor) {
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, cx, y + height / 2 + 1);
+}
+
+async function renderResultCardCanvas(ctxInfo, format = "post", withStage = false) {
   const p = getProfile(ctxInfo.type);
-  if (!p) return;
+  if (!p) return null;
   const s = getStage(ctxInfo.stageId);
   const si = STAGES.indexOf(s);
-  const d = D[p[4]];
+  const d = withStage ? D[p[7][si][0]] : D[p[4]];
   const tailored = p[7][si];
 
-  const [logoImg, portraitImg] = await Promise.all([
+  const [, logoImg, portraitImg] = await Promise.all([
+    waitFontsReady(),
     loadImage("assets/logo-192.png?v=2"),
     loadImage(typePortraitSrc(ctxInfo.type))
   ]);
 
+  const isStory = format === "story";
   const W = 1080;
-  const H = 1350;
+  const H = isStory ? 1920 : 1350;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
+  const sansFont = '"PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  const serifFont = '"Noto Serif TC", "Songti TC", serif';
+
   // Warm parchment background
   ctx.fillStyle = "#f8f6ef";
   ctx.fillRect(0, 0, W, H);
 
-  // Top deep emerald hero header
+  if (isStory) {
+    // Upper deep emerald hero band (safe zone top y >= 148)
+    const grad = ctx.createLinearGradient(0, 0, W, 860);
+    grad.addColorStop(0, "#0b2b1f");
+    grad.addColorStop(0.6, "#144333");
+    grad.addColorStop(1, "#0d3023");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 842);
+
+    // Subtle gold outer border
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.48)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+
+    // Decorative watermark
+    ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+    ctx.font = `600 320px ${serifFont}`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "top";
+    ctx.fillText("光", W - 46, 120);
+
+    // Header brand row
+    drawBrandEmblem(ctx, logoImg, 84, 148, 72);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#f2dca2";
+    ctx.font = '600 20px Georgia, "Times New Roman", serif';
+    ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 172, 160);
+    ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
+    ctx.font = `500 18px ${sansFont}`;
+    ctx.fillText("性格 × 聖經 × 人生", 172, 188);
+
+    // Right gold badge
+    drawPillBadge(ctx, withStage ? `${s.name}導讀` : "生命稱號導讀", W - 186, 164, "rgba(242, 220, 162, 0.14)", "rgba(242, 220, 162, 0.55)", "#faeac0", `700 19px ${sansFont}`, 20, 38);
+
+    // Centered portrait card
+    drawRoundedRect(ctx, 360, 266, 360, 296, 30);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (portraitImg) {
+      ctx.drawImage(portraitImg, 395, 274, 290, 232);
+    } else {
+      ctx.fillStyle = "#faeac0";
+      ctx.font = '600 72px Georgia, "Times New Roman", serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ctxInfo.type, W / 2, 392);
+    }
+    drawPillBadge(ctx, `${ctxInfo.type} · ${s.name}`, W / 2, 514, "rgba(11, 43, 31, 0.72)", "rgba(242, 220, 162, 0.6)", "#faeac0", `700 20px ${sansFont}`, 20, 36);
+
+    // Centered greeting, title & summary
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#efd79f";
+    ctx.font = `700 24px ${sansFont}`;
+    const greeting = ctxInfo.name ? `${ctxInfo.name} 的生命稱號` : "我的生命稱號";
+    ctx.fillText(greeting, W / 2, 592);
+
+    ctx.fillStyle = "#fffdf8";
+    ctx.font = `600 74px ${serifFont}`;
+    ctx.fillText(p[0], W / 2, 634);
+
+    ctx.fillStyle = "#c79d52";
+    ctx.fillRect(W / 2 - 68, 728, 136, 4);
+
+    ctx.fillStyle = "rgba(232, 242, 235, 0.94)";
+    ctx.font = `500 25px ${sansFont}`;
+    wrapCanvasText(ctx, p[1], W / 2, 748, W - 180, 36, 2);
+
+    // Framed Scripture Card
+    drawRoundedRect(ctx, 76, 876, W - 152, 352, 24);
+    ctx.fillStyle = "#eef2e8";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(23, 73, 60, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#245c49";
+    ctx.font = `700 22px ${sansFont}`;
+    ctx.fillText(withStage ? `${s.name}導讀經文` : "核心導讀經文", 116, 910);
+
+    ctx.fillStyle = "#0f3229";
+    ctx.font = `600 38px ${serifFont}`;
+    const vy = wrapCanvasText(ctx, `「${d.verse}」`, 116, 960, W - 232, 58, 3);
+
+    ctx.fillStyle = "#245c49";
+    ctx.font = `700 22px ${sansFont}`;
+    ctx.fillText(`— ${d.ref} · ${d.title}（中文和合本）`, 116, Math.min(Math.max(vy + 18, 1144), 1178));
+
+    // Strengths & Growth Card
+    drawRoundedRect(ctx, 76, 1256, W - 152, 174, 22);
+    ctx.fillStyle = "#fffdf8";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(23, 73, 60, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#163028";
+    ctx.font = `700 24px ${sansFont}`;
+    ctx.fillText("優勢特質", 114, 1288);
+    ctx.fillStyle = "#4c6057";
+    ctx.font = `500 24px ${sansFont}`;
+    wrapCanvasText(ctx, p[2], 244, 1288, W - 356, 34, 1);
+
+    ctx.fillStyle = "#163028";
+    ctx.font = `700 24px ${sansFont}`;
+    ctx.fillText("成長提醒", 114, 1338);
+    ctx.fillStyle = "#4c6057";
+    ctx.font = `500 24px ${sansFont}`;
+    wrapCanvasText(ctx, p[3], 244, 1338, W - 356, 35, 2);
+
+    // Current Life Stage Box
+    drawRoundedRect(ctx, 76, 1456, W - 152, 196, 22);
+    ctx.fillStyle = "#fffdf8";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(199, 157, 82, 0.58)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#755215";
+    ctx.font = `700 23px ${sansFont}`;
+    ctx.fillText(`${s.icon} ${s.name}・${s.theme}`, 114, 1486);
+    ctx.fillStyle = "#2d453b";
+    ctx.font = `500 25px ${sansFont}`;
+    wrapCanvasText(ctx, tailored[1], 114, 1528, W - 228, 36, 3);
+
+    // Bottom safe-zone footer (above IG bottom ~140px bar)
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#4c6057";
+    ctx.font = `500 18px ${sansFont}`;
+    ctx.fillText("非正式自我反思工具 · © 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen", W / 2, 1676);
+    ctx.fillStyle = "#245c49";
+    ctx.font = `600 17px ${sansFont}`;
+    ctx.fillText(SITE_META.canonicalUrl, W / 2, 1706);
+
+    drawPillBadge(ctx, "✦ 可加上 IG「連結貼紙」邀請好友探索", W / 2, 1738, "#eef2e8", "rgba(199, 157, 82, 0.58)", "#17493c", `700 18px ${sansFont}`, 24, 38);
+    return canvas;
+  }
+
+  // 4:5 Post Card (1080 × 1350)
   const grad = ctx.createLinearGradient(0, 0, W, 470);
   grad.addColorStop(0, "#0d2f22");
   grad.addColorStop(1, "#164836");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, 460);
 
-  // Subtle gold outer border
   ctx.strokeStyle = "rgba(242, 220, 162, 0.48)";
   ctx.lineWidth = 2;
   ctx.strokeRect(36, 36, W - 72, H - 72);
 
-  // Real luxury brand emblem (fallback to vector badge if unavailable)
-  if (logoImg) {
-    ctx.drawImage(logoImg, 80, 72, 74, 74);
-  } else {
-    drawRoundedRect(ctx, 84, 80, 62, 62, 16);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(242, 220, 162, 0.72)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = "#f2dca2";
-    ctx.font = '600 34px "Noto Serif TC", "Songti TC", serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("光", 115, 112);
-  }
+  drawBrandEmblem(ctx, logoImg, 80, 72, 74);
 
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
@@ -1729,10 +1982,9 @@ async function exportResultCardPng(ctxInfo) {
   ctx.font = '600 20px Georgia, "Times New Roman", serif';
   ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 172, 86);
   ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
-  ctx.font = '500 18px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `500 18px ${sansFont}`;
   ctx.fillText("性格 × 聖經 × 人生", 172, 114);
 
-  // Type portrait badge in hero right area
   if (portraitImg) {
     drawRoundedRect(ctx, 718, 122, 286, 260, 28);
     ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
@@ -1743,22 +1995,20 @@ async function exportResultCardPng(ctxInfo) {
     ctx.drawImage(portraitImg, 728, 146, 266, 213);
   }
 
-  // Name & Life Title
   ctx.fillStyle = "#efd79f";
-  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `700 24px ${sansFont}`;
   const greeting = ctxInfo.name ? `${ctxInfo.name} 的生命稱號` : "我的生命稱號";
   ctx.fillText(`${greeting} · ${ctxInfo.type}`, 84, 196);
 
   ctx.fillStyle = "#fffdf8";
-  ctx.font = '600 72px "Noto Serif TC", "Songti TC", serif';
+  ctx.font = `600 72px ${serifFont}`;
   ctx.fillText(p[0], 84, 240);
 
-  // Gold accent line
   ctx.fillStyle = "#c79d52";
   ctx.fillRect(84, 342, 130, 4);
 
   ctx.fillStyle = "rgba(230, 240, 233, 0.92)";
-  ctx.font = '500 26px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `500 26px ${sansFont}`;
   wrapCanvasText(ctx, p[1], 84, 368, portraitImg ? W - 456 : W - 168, 38, 2);
 
   // Scripture card
@@ -1770,30 +2020,30 @@ async function exportResultCardPng(ctxInfo) {
   ctx.stroke();
 
   ctx.fillStyle = "#245c49";
-  ctx.font = '700 21px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
-  ctx.fillText("核心導讀經文", 116, 540);
+  ctx.font = `700 21px ${sansFont}`;
+  ctx.fillText(withStage ? `${s.name}導讀經文` : "核心導讀經文", 116, 540);
 
   ctx.fillStyle = "#0f3229";
-  ctx.font = '600 35px "Noto Serif TC", "Songti TC", serif';
+  ctx.font = `600 35px ${serifFont}`;
   const vy = wrapCanvasText(ctx, `「${d.verse}」`, 116, 588, W - 232, 52, 3);
 
   ctx.fillStyle = "#245c49";
-  ctx.font = '700 22px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
-  ctx.fillText(`— ${d.ref} · ${d.title}（中文和合本）`, 116, Math.max(vy + 14, 734));
+  ctx.font = `700 22px ${sansFont}`;
+  ctx.fillText(`— ${d.ref} · ${d.title}（中文和合本）`, 116, Math.min(Math.max(vy + 12, 734), 748));
 
   // Strengths & Growth
   ctx.fillStyle = "#163028";
-  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `700 24px ${sansFont}`;
   ctx.fillText("優勢特質", 84, 838);
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
-  ctx.fillText(p[2], 216, 838);
+  ctx.font = `500 24px ${sansFont}`;
+  wrapCanvasText(ctx, p[2], 216, 838, W - 300, 34, 1);
 
   ctx.fillStyle = "#163028";
-  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `700 24px ${sansFont}`;
   ctx.fillText("成長提醒", 84, 892);
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `500 24px ${sansFont}`;
   wrapCanvasText(ctx, p[3], 216, 892, W - 300, 36, 2);
 
   // Current Life Stage Box
@@ -1804,39 +2054,549 @@ async function exportResultCardPng(ctxInfo) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "#8c6724";
-  ctx.font = '700 22px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.fillStyle = "#755215";
+  ctx.font = `700 22px ${sansFont}`;
   ctx.fillText(`${s.icon} ${s.name}・${s.theme}`, 114, 1028);
   ctx.fillStyle = "#2d453b";
-  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `500 24px ${sansFont}`;
   wrapCanvasText(ctx, tailored[1], 114, 1072, W - 228, 36, 2);
 
-  // Footer copyright, URL & disclaimer
+  // Footer
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 18px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `500 18px ${sansFont}`;
   ctx.fillText("非正式自我反思工具，非臨床心理測驗或醫療診斷。", 84, 1212);
   ctx.fillStyle = "#163028";
-  ctx.font = '700 19px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `700 19px ${sansFont}`;
   ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", 84, 1244);
   ctx.fillStyle = "#245c49";
-  ctx.font = '600 17px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  ctx.font = `600 17px ${sansFont}`;
   ctx.fillText(SITE_META.canonicalUrl, 84, 1274);
 
-  canvas.toBlob((blob) => {
-    if (!blob) {
-      showToast("產生圖卡失敗，請改用「分享文字導讀」或「列印／另存 PDF」。");
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `光的旅程-${ctxInfo.type}-${p[0]}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("已下載導讀圖卡 (.png)。");
-  }, "image/png");
+  return canvas;
+}
+
+async function renderVerseCardCanvas(cardData, format = "story") {
+  const [, logoImg] = await Promise.all([
+    waitFontsReady(),
+    loadImage("assets/logo-192.png?v=2")
+  ]);
+
+  const isStory = format === "story";
+  const W = 1080;
+  const H = isStory ? 1920 : 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const sansFont = '"PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+  const serifFont = '"Noto Serif TC", "Songti TC", serif';
+
+  // Full-bleed luxury emerald gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#0b2b1f");
+  grad.addColorStop(0.5, "#144333");
+  grad.addColorStop(1, "#0d3023");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Double gold inner borders
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.42)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.18)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+
+  // Subtle watermark
+  ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+  ctx.font = `600 360px ${serifFont}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "top";
+  ctx.fillText("光", W - 40, isStory ? 100 : 40);
+
+  if (isStory) {
+    // Header inside top safe zone (y >= 152)
+    drawBrandEmblem(ctx, logoImg, 84, 152, 72);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#f2dca2";
+    ctx.font = '600 20px Georgia, "Times New Roman", serif';
+    ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 172, 162);
+    ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
+    ctx.font = `500 18px ${sansFont}`;
+    ctx.fillText("性格 × 聖經 × 人生", 172, 190);
+
+    drawPillBadge(ctx, cardData.badge || "每日靈修", W / 2, 252, "rgba(242, 220, 162, 0.14)", "rgba(242, 220, 162, 0.58)", "#faeac0", `700 20px ${sansFont}`, 24, 40);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#fffdf8";
+    ctx.font = `600 48px ${serifFont}`;
+    wrapCanvasText(ctx, cardData.title || "今日經文", W / 2, 312, W - 180, 62, 2);
+
+    ctx.fillStyle = "#c79d52";
+    ctx.fillRect(W / 2 - 64, 438, 128, 4);
+
+    // Framed warm parchment scripture card
+    drawRoundedRect(ctx, 76, 466, W - 152, 608, 28);
+    ctx.fillStyle = "#f8f6ef";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(199, 157, 82, 0.28)";
+    ctx.font = '600 96px Georgia, "Times New Roman", serif';
+    ctx.fillText("“", 104, 474);
+
+    ctx.fillStyle = "#0f3229";
+    ctx.font = `600 40px ${serifFont}`;
+    const vy = wrapCanvasText(ctx, `「${cardData.verse}」`, 124, 542, W - 248, 66, 6);
+
+    ctx.fillStyle = "#245c49";
+    ctx.font = `700 24px ${sansFont}`;
+    ctx.fillText(`— ${cardData.ref}（中文和合本）`, 124, Math.min(Math.max(vy + 22, 990), 1018));
+
+    // Translucent smoky emerald reflection/note card
+    drawRoundedRect(ctx, 76, 1108, W - 152, 476, 24);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#faeac0";
+    ctx.font = `700 24px ${sansFont}`;
+    ctx.fillText(cardData.subLabel || "導讀默想", 120, 1144);
+
+    ctx.fillStyle = "rgba(246, 249, 245, 0.96)";
+    ctx.font = `500 27px ${sansFont}`;
+    wrapCanvasText(ctx, cardData.subText || "", 120, 1196, W - 240, 44, 7);
+
+    // Bottom safe-zone footer
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
+    ctx.font = `500 18px ${sansFont}`;
+    ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", W / 2, 1632);
+    ctx.fillStyle = "#faeac0";
+    ctx.font = `600 17px ${sansFont}`;
+    ctx.fillText(SITE_META.canonicalUrl, W / 2, 1664);
+
+    drawPillBadge(ctx, cardData.footerNote || "✦ 可加上 IG「連結貼紙」或分享給好友", W / 2, 1712, "rgba(242, 220, 162, 0.14)", "rgba(242, 220, 162, 0.52)", "#faeac0", `700 18px ${sansFont}`, 24, 40);
+    return canvas;
+  }
+
+  // 4:5 Post Card (1080 × 1350)
+  drawBrandEmblem(ctx, logoImg, 80, 68, 68);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#f2dca2";
+  ctx.font = '600 20px Georgia, "Times New Roman", serif';
+  ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 164, 78);
+  ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
+  ctx.font = `500 18px ${sansFont}`;
+  ctx.fillText("性格 × 聖經 × 人生", 164, 106);
+
+  drawPillBadge(ctx, cardData.badge || "每日靈修", W - 196, 82, "rgba(242, 220, 162, 0.14)", "rgba(242, 220, 162, 0.58)", "#faeac0", `700 18px ${sansFont}`, 20, 38);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#fffdf8";
+  ctx.font = `600 42px ${serifFont}`;
+  wrapCanvasText(ctx, cardData.title || "今日經文", W / 2, 162, W - 160, 52, 1);
+
+  ctx.fillStyle = "#c79d52";
+  ctx.fillRect(W / 2 - 58, 226, 116, 4);
+
+  // Parchment scripture card
+  drawRoundedRect(ctx, 76, 260, W - 152, 494, 24);
+  ctx.fillStyle = "#f8f6ef";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.65)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "rgba(199, 157, 82, 0.28)";
+  ctx.font = '600 84px Georgia, "Times New Roman", serif';
+  ctx.fillText("“", 104, 264);
+
+  ctx.fillStyle = "#0f3229";
+  ctx.font = `600 37px ${serifFont}`;
+  const vy = wrapCanvasText(ctx, `「${cardData.verse}」`, 120, 326, W - 240, 58, 5);
+
+  ctx.fillStyle = "#245c49";
+  ctx.font = `700 22px ${sansFont}`;
+  ctx.fillText(`— ${cardData.ref}（中文和合本）`, 120, Math.min(Math.max(vy + 18, 682), 700));
+
+  // Translucent reflection/note box
+  drawRoundedRect(ctx, 76, 788, W - 152, 366, 22);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#faeac0";
+  ctx.font = `700 22px ${sansFont}`;
+  ctx.fillText(cardData.subLabel || "導讀默想", 116, 822);
+
+  ctx.fillStyle = "rgba(246, 249, 245, 0.96)";
+  ctx.font = `500 25px ${sansFont}`;
+  wrapCanvasText(ctx, cardData.subText || "", 116, 870, W - 232, 40, 6);
+
+  // Footer
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
+  ctx.font = `500 18px ${sansFont}`;
+  ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", W / 2, 1196);
+  ctx.fillStyle = "#faeac0";
+  ctx.font = `600 17px ${sansFont}`;
+  ctx.fillText(SITE_META.canonicalUrl, W / 2, 1228);
+  if (cardData.footerNote) {
+    ctx.fillStyle = "rgba(232, 242, 235, 0.82)";
+    ctx.font = `500 16px ${sansFont}`;
+    ctx.fillText(cardData.footerNote, W / 2, 1262);
+  }
+
+  return canvas;
+}
+
+async function exportResultCardPng(ctxInfo, format = "post", withStage = false) {
+  const p = getProfile(ctxInfo?.type);
+  if (!p) return;
+  const canvas = await renderResultCardCanvas(ctxInfo, format, withStage);
+  const blob = canvas ? await canvasToBlob(canvas) : null;
+  if (!blob) {
+    showToast("產生圖卡失敗，請改用「複製完整文字」或「列印／另存 PDF」。");
+    return;
+  }
+  const suffix = format === "story" ? "IG限動" : "圖卡";
+  downloadBlob(blob, `光的旅程-${ctxInfo.type}-${p[0]}-${suffix}.png`);
+  showToast("已下載導讀圖卡 (.png)。");
+}
+
+function buildSharePayload(kind, opts = {}) {
+  const siteUrl = SITE_META.canonicalUrl;
+  if (kind === "result" || kind === "stage") {
+    const withStage = kind === "stage";
+    const ctx = opts.ctx || resolveResultContext(parseRoute().query);
+    const p = getProfile(ctx.type);
+    if (!p) return null;
+    const s = getStage(ctx.stageId);
+    const si = STAGES.indexOf(s);
+    const d = withStage ? D[p[7][si][0]] : D[p[4]];
+    const canonicalUrl = shareUrlForType(ctx.type, withStage ? ctx.stageId : "", ctx.name);
+    const copyUrl = buildShareLink(ctx.type, withStage ? ctx.stageId : "", ctx.name);
+    const titlePrefix = ctx.name ? `${ctx.name}｜` : "";
+    const fbQuote = `我在《光的旅程》探索出的生命稱號是「${ctx.type}・${p[0]}」${withStage ? `（${s.name}）` : ""}：「${d.verse}」— ${d.ref}`;
+    const socialCaption = [
+      `${titlePrefix}我在《光的旅程》的生命稱號是【${ctx.type}・${p[0]}】${withStage ? `（${s.name}・${s.theme}）` : ""}`,
+      `「${d.verse}」— ${d.ref}`,
+      withStage ? `${s.name}提醒：${p[7][si][1]}` : p[1],
+      "",
+      "（非正式自我反思工具，非臨床心理測驗或醫療診斷）",
+      `專屬導讀頁：${canonicalUrl}`,
+      `#光的旅程 #性格探索 #每日靈修 #聖經經文 #${ctx.type}`
+    ].join("\n");
+    return {
+      kind,
+      title: withStage ? `分享 ${ctx.type} ${s.name}導讀` : `分享 ${ctx.type} 生命稱號導讀`,
+      subtitle: `${ctx.type}・${p[0]}${withStage ? ` · ${s.name}` : ""}｜可一鍵製作 IG / FB 圖卡與連結`,
+      canonicalUrl,
+      copyUrl,
+      socialCaption,
+      fbQuote,
+      fullText: resultText(withStage, ctx),
+      filenameBase: `光的旅程-${ctx.type}-${p[0]}${withStage ? `-${s.name}` : ""}`,
+      defaultFormat: "story",
+      cardKind: "result",
+      ctxInfo: ctx,
+      withStage,
+      cardData: null,
+      fbHint: `將開啟 Facebook 分享視窗顯示 ${ctx.type} 專屬封面預覽卡，並自動複製貼文文案方便直接貼上。`
+    };
+  }
+
+  if (kind === "today" || kind === "daily") {
+    const d = opts.d || activeDevotional().d;
+    const isToday = kind === "today";
+    const fbQuote = `「${d.verse}」— ${d.ref}（${d.title}）\n${d.thought}`;
+    const socialCaption = [
+      `【光的旅程｜${isToday ? "今日經文" : "每日靈修"}】${d.title}`,
+      `「${d.verse}」— ${d.ref}`,
+      `導讀：${d.thought}`,
+      `今日小行動：${d.act}`,
+      "",
+      siteUrl,
+      "#光的旅程 #每日靈修 #今日經文 #聖經金句 #信仰生活"
+    ].join("\n");
+    return {
+      kind,
+      title: isToday ? "分享今日經文至 IG / FB" : "分享每日靈修至 IG / FB",
+      subtitle: `${d.title} · ${d.ref}`,
+      canonicalUrl: siteUrl,
+      copyUrl: siteUrl,
+      socialCaption,
+      fbQuote,
+      fullText: readingText(d),
+      filenameBase: `光的旅程-${d.title}`,
+      defaultFormat: "story",
+      cardKind: "verse",
+      ctxInfo: null,
+      withStage: false,
+      cardData: {
+        badge: isToday ? "今日經文" : `每日靈修 · 單元 ${d.unit}`,
+        title: d.title,
+        verse: d.verse,
+        ref: d.ref,
+        subLabel: "導讀默想與今日小行動",
+        subText: `${d.thought}\n\n今日小行動：${d.act}`,
+        footerNote: "✦ 可加上 IG「連結貼紙」邀請親友一起讀經"
+      },
+      fbHint: "將開啟 Facebook 分享視窗顯示網站封面預覽卡，並自動複製經文文案方便直接貼上。"
+    };
+  }
+
+  if (kind === "journal") {
+    const d = opts.d || activeDevotional().d;
+    const note = String(opts.journal || "").trim();
+    const fbQuote = `「${d.verse}」— ${d.ref}\n我的靈修領受：${note}`;
+    const socialCaption = [
+      `【光的旅程｜靈修筆記】${d.title}`,
+      `「${d.verse}」— ${d.ref}`,
+      "",
+      `我的靈修領受：${note}`,
+      "",
+      siteUrl,
+      "#光的旅程 #靈修筆記 #每日靈修 #聖經經文"
+    ].join("\n");
+    return {
+      kind,
+      title: "分享靈修筆記至 IG / FB",
+      subtitle: `${d.title} · ${d.ref}（筆記僅渲染於本機圖卡與複製文字）`,
+      canonicalUrl: siteUrl,
+      copyUrl: siteUrl,
+      socialCaption,
+      fbQuote,
+      fullText: `${readingText(d)}\n\n我的靈修領受：\n${note}`,
+      filenameBase: `光的旅程-靈修筆記-${d.title}`,
+      defaultFormat: "story",
+      cardKind: "verse",
+      ctxInfo: null,
+      withStage: false,
+      cardData: {
+        badge: "每日靈修 · 我的筆記",
+        title: d.title,
+        verse: d.verse,
+        ref: d.ref,
+        subLabel: "我的靈修領受",
+        subText: note,
+        footerNote: "✦ 筆記僅於本機產生圖卡，不會上傳至網站伺服器"
+      },
+      fbHint: "筆記不會放進網址；將開啟 Facebook 分享視窗並自動複製你的筆記文案方便貼上。"
+    };
+  }
+
+  if (kind === "topic") {
+    const t = opts.topic || getTopic();
+    const fbQuote = `【一起討論】${t.title}（${t.ref}）：「${t.verse}」\n${t.question}`;
+    const socialCaption = [
+      `【光的旅程｜小組討論題】${t.title}`,
+      `「${t.verse}」— ${t.ref}`,
+      `1. ${t.question}`,
+      `2. ${t.extra}`,
+      "",
+      siteUrl,
+      "#光的旅程 #小組討論 #讀經分享 #聖經經文"
+    ].join("\n");
+    return {
+      kind,
+      title: "分享討論題至 IG / FB",
+      subtitle: `${t.title} · ${t.ref}`,
+      canonicalUrl: siteUrl,
+      copyUrl: siteUrl,
+      socialCaption,
+      fbQuote,
+      fullText: topicText(),
+      filenameBase: `光的旅程-討論題-${t.title}`,
+      defaultFormat: "story",
+      cardKind: "verse",
+      ctxInfo: null,
+      withStage: false,
+      cardData: {
+        badge: "一起討論 · 小組題本",
+        title: t.title,
+        verse: t.verse,
+        ref: t.ref,
+        subLabel: "邀請彼此一起反思",
+        subText: `1. ${t.question}\n\n2. ${t.extra}`,
+        footerNote: "✦ 可傳給家人或教會小組開啟真誠對話"
+      },
+      fbHint: "將開啟 Facebook 分享視窗並自動複製討論題文案，方便貼上到社團或動態消息。"
+    };
+  }
+
+  if (kind === "note") {
+    const n = opts.note;
+    if (!n) return null;
+    const fbQuote = `【討論筆記】${n.title}（${n.ref}）：${n.text}`;
+    const socialCaption = [
+      `【光的旅程｜討論筆記】${n.title} · ${n.ref}`,
+      n.text,
+      "",
+      siteUrl,
+      "#光的旅程 #小組討論 #讀經分享 #聖經經文"
+    ].join("\n");
+    return {
+      kind,
+      title: "分享討論筆記至 IG / FB",
+      subtitle: `${n.title} · ${n.ref}`,
+      canonicalUrl: siteUrl,
+      copyUrl: siteUrl,
+      socialCaption,
+      fbQuote,
+      fullText: `【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n網站：${siteUrl}\n© 2026 光的旅程`,
+      filenameBase: `光的旅程-討論筆記-${n.title}`,
+      defaultFormat: "story",
+      cardKind: "verse",
+      ctxInfo: null,
+      withStage: false,
+      cardData: {
+        badge: "一起討論 · 我的筆記",
+        title: n.title,
+        verse: n.text.slice(0, 140),
+        ref: `${n.ref} · ${n.date}`,
+        subLabel: "延伸對話紀錄",
+        subText: n.text.length > 140 ? n.text : "這段筆記保存於本機瀏覽器，歡迎分享給同伴彼此鼓勵與代禱。",
+        footerNote: "✦ 筆記僅於本機產生圖卡，不會上傳至網站伺服器"
+      },
+      fbHint: "將開啟 Facebook 分享視窗並自動複製你的討論筆記文案方便貼上。"
+    };
+  }
+
+  return null;
+}
+
+function revokeSharePreviewUrl() {
+  if (currentSharePreviewUrl) {
+    URL.revokeObjectURL(currentSharePreviewUrl);
+    currentSharePreviewUrl = null;
+  }
+}
+
+function updateIgActionUI() {
+  if (!shareIgPrimaryBtn || !shareIgDownloadBtn || !shareIgHint) return;
+  const canFile = canSharePngFile(currentShareFile);
+  if (canFile) {
+    shareIgPrimaryBtn.textContent = "開啟手機分享（傳送圖卡到 IG）";
+    shareIgDownloadBtn.hidden = false;
+    shareIgHint.textContent = "偵測到此裝置支援原生圖片分享；點擊後可直接選擇 Instagram 限時動態或貼文（並同步複製文案）。";
+  } else {
+    shareIgPrimaryBtn.textContent = "下載圖卡並複製 IG 文案";
+    shareIgDownloadBtn.hidden = true;
+    shareIgHint.textContent = "IG 網頁不支援直接帶圖發文；點擊下方即可一次下載高畫質圖卡並複製推薦文案。";
+  }
+}
+
+function currentShareFilename() {
+  const base = currentSharePayload?.filenameBase || "光的旅程-分享圖卡";
+  const tag = currentShareFormat === "story" ? "IG限動-9x16" : "貼文-4x5";
+  return `${base}-${tag}.png`;
+}
+
+async function renderShareCardPreview(format) {
+  const seq = ++shareRenderSeq;
+  if (!currentSharePayload) return;
+
+  if (sharePreviewLoading) {
+    sharePreviewLoading.hidden = false;
+    sharePreviewLoading.textContent = "正在產生高畫質圖卡…";
+  }
+  if (shareCardPreviewImg) shareCardPreviewImg.hidden = true;
+  currentShareBlob = null;
+  currentShareFile = null;
+
+  const canvas = currentSharePayload.cardKind === "result"
+    ? await renderResultCardCanvas(currentSharePayload.ctxInfo, format, currentSharePayload.withStage)
+    : await renderVerseCardCanvas(currentSharePayload.cardData, format);
+
+  if (seq !== shareRenderSeq) return;
+
+  const blob = canvas ? await canvasToBlob(canvas) : null;
+  if (seq !== shareRenderSeq) return;
+
+  if (!blob) {
+    if (sharePreviewLoading) sharePreviewLoading.textContent = "圖卡產生失敗，仍可複製文案或分享連結至 FB。";
+    updateIgActionUI();
+    return;
+  }
+
+  revokeSharePreviewUrl();
+  currentShareBlob = blob;
+  try {
+    currentShareFile = typeof File === "function"
+      ? new File([blob], currentShareFilename(), { type: "image/png" })
+      : null;
+  } catch {
+    currentShareFile = null;
+  }
+
+  const previewUrl = URL.createObjectURL(blob);
+  currentSharePreviewUrl = previewUrl;
+  if (shareCardPreviewImg) {
+    shareCardPreviewImg.src = previewUrl;
+    shareCardPreviewImg.hidden = false;
+  }
+  if (sharePreviewLoading) sharePreviewLoading.hidden = true;
+  updateIgActionUI();
+}
+
+function updateShareFormatUI(format) {
+  currentShareFormat = format === "post" ? "post" : "story";
+  document.querySelectorAll("[data-share-format]").forEach((btnEl) => {
+    btnEl.setAttribute("aria-checked", String(btnEl.dataset.shareFormat === currentShareFormat));
+  });
+  if (sharePreviewMeta) {
+    sharePreviewMeta.textContent = currentShareFormat === "story"
+      ? "1080 × 1920 · IG / FB 限時動態"
+      : "1080 × 1350 · IG / FB 貼文";
+  }
+  renderShareCardPreview(currentShareFormat);
+}
+
+function openShareModal(payload) {
+  if (!payload || !shareDialog) return;
+  currentSharePayload = payload;
+  if (shareDialogTitle) shareDialogTitle.textContent = payload.title || "分享至 IG / Facebook";
+  if (shareDialogSubtitle) shareDialogSubtitle.textContent = payload.subtitle || "";
+  if (shareCaptionPreview) shareCaptionPreview.value = payload.socialCaption || "";
+  if (shareFbLink) shareFbLink.href = buildFacebookSharerUrl(payload.canonicalUrl, payload.fbQuote);
+  if (shareFbHint) shareFbHint.textContent = payload.fbHint || "將開啟 Facebook 分享視窗顯示專屬封面預覽卡，並自動複製貼文文案方便直接貼上。";
+  if (shareNativeBtn) shareNativeBtn.hidden = !Boolean(navigator.share);
+  updateIgActionUI();
+
+  if (typeof shareDialog.showModal === "function") {
+    if (!shareDialog.open) shareDialog.showModal();
+  } else {
+    shareDialog.setAttribute("open", "");
+  }
+  updateShareFormatUI(payload.defaultFormat || "story");
+}
+
+function closeShareModal() {
+  shareRenderSeq++;
+  if (shareDialog) {
+    if (typeof shareDialog.close === "function" && shareDialog.open) shareDialog.close();
+    else shareDialog.removeAttribute("open");
+  }
+  revokeSharePreviewUrl();
 }
 
 function exportBackupTxt() {
@@ -2248,6 +3008,100 @@ bibleNoticeDialog.addEventListener("click", (e) => {
   if (e.target === bibleNoticeDialog) closeBibleNotice();
 });
 
+if (shareDialog) {
+  shareDialogCloseX?.addEventListener("click", closeShareModal);
+  shareDialogCloseBtn?.addEventListener("click", closeShareModal);
+  shareDialog.addEventListener("close", revokeSharePreviewUrl);
+  shareDialog.addEventListener("click", (e) => {
+    if (e.target === shareDialog) {
+      closeShareModal();
+      return;
+    }
+    const fmtBtn = e.target.closest("[data-share-format]");
+    if (fmtBtn) {
+      updateShareFormatUI(fmtBtn.dataset.shareFormat);
+    }
+  });
+
+  shareIgPrimaryBtn?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    if (!currentShareBlob) {
+      showToast("圖卡仍在產生中，請稍候再試。");
+      return;
+    }
+    const filename = currentShareFilename();
+    if (currentShareFile && canSharePngFile(currentShareFile)) {
+      const sharePromise = navigator.share({
+        files: [currentShareFile],
+        title: currentSharePayload.title,
+        text: currentSharePayload.socialCaption
+      });
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(currentSharePayload.socialCaption).catch(() => {});
+      }
+      sharePromise
+        .then(() => {
+          flashButtonFeedback(shareIgPrimaryBtn, "✓ 已開啟分享");
+          showToast("已傳送圖卡並複製推薦文案，可直接貼到 IG。");
+        })
+        .catch((err) => {
+          if (err && err.name === "AbortError") return;
+          downloadBlob(currentShareBlob, filename);
+          copyText(currentSharePayload.socialCaption, "已下載 IG 高畫質圖卡並複製推薦文案，可直接開啟 Instagram 發布！", shareIgPrimaryBtn);
+        });
+      return;
+    }
+    downloadBlob(currentShareBlob, filename);
+    copyText(currentSharePayload.socialCaption, "已下載 IG 高畫質圖卡並複製推薦文案，可直接開啟 Instagram 發布！", shareIgPrimaryBtn);
+  });
+
+  shareIgDownloadBtn?.addEventListener("click", () => {
+    if (!currentShareBlob) {
+      showToast("圖卡仍在產生中，請稍候再試。");
+      return;
+    }
+    downloadBlob(currentShareBlob, currentShareFilename());
+    flashButtonFeedback(shareIgDownloadBtn, "✓ 已下載圖卡");
+    showToast("已下載高畫質圖卡 (.png)。");
+  });
+
+  shareDownloadPngBtn?.addEventListener("click", () => {
+    if (!currentShareBlob) {
+      showToast("圖卡仍在產生中，請稍候再試。");
+      return;
+    }
+    downloadBlob(currentShareBlob, currentShareFilename());
+    flashButtonFeedback(shareDownloadPngBtn, "✓ 已下載圖卡");
+    showToast("已下載高畫質圖卡 (.png)，可於 Facebook 新增圖片貼文。");
+  });
+
+  shareFbLink?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    copyText(currentSharePayload.socialCaption, "已開啟 Facebook 分享視窗，並已複製推薦貼文文案，可直接貼上使用。");
+  });
+
+  shareCopyLinkBtn?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    const targetUrl = currentSharePayload.copyUrl || currentSharePayload.canonicalUrl;
+    copyText(targetUrl, "已複製分享網址，可貼到 IG 限時動態「連結貼紙」或個人簡介。", shareCopyLinkBtn);
+  });
+
+  shareCopyCaptionBtn?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    copyText(currentSharePayload.socialCaption, "已複製 IG / FB 推薦社群文案到剪貼簿。", shareCopyCaptionBtn);
+  });
+
+  shareCopyFullTextBtn?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    copyText(currentSharePayload.fullText, "已複製完整導讀文字到剪貼簿，可直接貼到 LINE 或群組。", shareCopyFullTextBtn);
+  });
+
+  shareNativeBtn?.addEventListener("click", () => {
+    if (!currentSharePayload) return;
+    shareText(currentSharePayload.socialCaption, currentSharePayload.title, shareNativeBtn, currentSharePayload.canonicalUrl);
+  });
+}
+
 function removePrefixedKeys(storage, prefix) {
   try {
     const keys = [];
@@ -2366,7 +3220,7 @@ APP.addEventListener("change", (e) => {
 
 // Keyboard shortcuts during quiz
 document.addEventListener("keydown", (e) => {
-  if (infoDialog.open || confirmDialog.open || bibleNoticeDialog.open) return;
+  if (infoDialog.open || confirmDialog.open || bibleNoticeDialog.open || shareDialog?.open) return;
   const tag = (e.target?.tagName || "").toLowerCase();
   if (tag === "input" || tag === "textarea" || tag === "select") return;
   const route = parseRoute();
@@ -2569,18 +3423,18 @@ APP.addEventListener("click", (e) => {
     }
 
     case "shareToday":
-      shareText(readingText(dayVerse(0).d), "光的旅程｜今日經文", b);
+      openShareModal(buildSharePayload("today", { d: dayVerse(0).d }));
       break;
 
     case "shareResult": {
       const ctx = resolveResultContext(parseRoute().query);
-      shareText(resultText(false, ctx), "光的旅程｜我的導讀", b);
+      openShareModal(buildSharePayload("result", { ctx }));
       break;
     }
 
     case "shareStage": {
       const ctx = resolveResultContext(parseRoute().query);
-      shareText(resultText(true, ctx), "光的旅程｜人生階段導讀", b);
+      openShareModal(buildSharePayload("stage", { ctx }));
       break;
     }
 
@@ -2664,7 +3518,7 @@ APP.addEventListener("click", (e) => {
         showToast("請先寫下你的靈修筆記。");
         return;
       }
-      shareText(`${readingText(activeDevotional().d)}\n\n我的靈修領受：\n${j}`, "光的旅程｜靈修筆記", b);
+      openShareModal(buildSharePayload("journal", { d: activeDevotional().d, journal: j }));
       break;
     }
 
@@ -2681,7 +3535,7 @@ APP.addEventListener("click", (e) => {
       break;
 
     case "shareDaily":
-      shareText(readingText(activeDevotional().d), "光的旅程｜每日靈修", b);
+      openShareModal(buildSharePayload("daily", { d: activeDevotional().d }));
       break;
 
     case "discussDaily":
@@ -2708,7 +3562,7 @@ APP.addEventListener("click", (e) => {
       break;
 
     case "shareTopic":
-      shareText(topicText(), "光的旅程｜討論題", b);
+      openShareModal(buildSharePayload("topic", { topic: getTopic() }));
       break;
 
     case "copyTopic":
@@ -2767,7 +3621,7 @@ APP.addEventListener("click", (e) => {
     case "shareNote": {
       const n = state.notes.find((x) => x.id === b.dataset.id);
       if (n) {
-        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程`, "光的旅程｜討論筆記", b);
+        openShareModal(buildSharePayload("note", { note: n }));
       }
       break;
     }
