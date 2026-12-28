@@ -13,7 +13,17 @@ const navEl = document.getElementById("nav");
 const navBackdrop = document.getElementById("navBackdrop");
 const menuBtn = document.querySelector(".menu-toggle");
 const profileNavLink = document.getElementById("profileNavLink");
-const fontToggleBtn = document.getElementById("fontToggleBtn");
+const displayControl = document.getElementById("displayControl");
+const displayToggleBtn = document.getElementById("displayToggleBtn");
+const displayPanel = document.getElementById("displayPanel");
+const displayPanelClose = document.getElementById("displayPanelClose");
+const displayResetBtn = document.getElementById("displayResetBtn");
+const displayThemeLabel = document.getElementById("displayThemeLabel");
+const displayFontLabel = document.getElementById("displayFontLabel");
+const mediaDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+const VALID_FONTS = { small: "小 · 94%", normal: "標準 · 100%", large: "偏大 · 112%", xlarge: "特大 · 125%" };
+const VALID_THEMES = { light: "明亮模式", dark: "暗黑模式", system: "跟隨系統" };
 
 const infoDialog = document.getElementById("infoDialog");
 const dialogTitle = document.getElementById("dialogTitle");
@@ -43,7 +53,7 @@ const INITIAL_STATE = {
   read: {},
   journal: {},
   notes: [],
-  prefs: { fontSize: "normal", autoAdvance: true }
+  prefs: { fontSize: "normal", theme: "light", autoAdvance: true }
 };
 
 const INITIAL_QUIZ = {
@@ -89,7 +99,8 @@ function loadState() {
         journal: raw.journal && typeof raw.journal === "object" ? raw.journal : {},
         notes: Array.isArray(raw.notes) ? raw.notes : [],
         prefs: {
-          fontSize: raw.prefs?.fontSize === "large" ? "large" : "normal",
+          fontSize: VALID_FONTS[raw.prefs?.fontSize] ? raw.prefs.fontSize : "normal",
+          theme: VALID_THEMES[raw.prefs?.theme] ? raw.prefs.theme : "light",
           autoAdvance: raw.prefs?.autoAdvance !== false
         }
       };
@@ -161,19 +172,47 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3600);
 }
 
-function applyFontPreference() {
-  const isLarge = state.prefs.fontSize === "large";
-  if (isLarge) {
-    document.documentElement.dataset.font = "large";
-  } else {
-    delete document.documentElement.dataset.font;
+function resolveTheme(pref) {
+  if (pref === "system") return mediaDark && mediaDark.matches ? "dark" : "light";
+  return pref === "dark" ? "dark" : "light";
+}
+
+function applyDisplayPreferences() {
+  const font = VALID_FONTS[state.prefs.fontSize] ? state.prefs.fontSize : "normal";
+  const themePref = VALID_THEMES[state.prefs.theme] ? state.prefs.theme : "light";
+  const resolved = resolveTheme(themePref);
+
+  if (font === "normal") delete document.documentElement.dataset.font;
+  else document.documentElement.dataset.font = font;
+  document.documentElement.dataset.theme = resolved;
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#0c1713" : "#0f3424");
+
+  if (displayThemeLabel) {
+    displayThemeLabel.textContent =
+      themePref === "system"
+        ? `系統（${resolved === "dark" ? "暗黑" : "明亮"}）`
+        : VALID_THEMES[themePref];
   }
-  if (fontToggleBtn) {
-    fontToggleBtn.setAttribute("aria-pressed", String(isLarge));
-    fontToggleBtn.title = isLarge ? "切換回標準字體" : "切換舒適大字閱讀模式";
-    const textEl = fontToggleBtn.querySelector(".tool-text");
-    if (textEl) textEl.textContent = isLarge ? "標準" : "大字";
+  if (displayFontLabel) displayFontLabel.textContent = VALID_FONTS[font];
+
+  document.querySelectorAll("[data-set-theme]").forEach((el) => {
+    el.setAttribute("aria-checked", String(el.dataset.setTheme === themePref));
+  });
+  document.querySelectorAll("[data-set-font]").forEach((el) => {
+    el.setAttribute("aria-checked", String(el.dataset.setFont === font));
+  });
+  if (displayToggleBtn) {
+    const isCustom = font !== "normal" || themePref !== "light";
+    displayToggleBtn.setAttribute("aria-pressed", String(isCustom));
   }
+}
+
+function setDisplayPanelOpen(open) {
+  if (!displayPanel || !displayToggleBtn) return;
+  displayPanel.hidden = !open;
+  displayToggleBtn.setAttribute("aria-expanded", String(open));
 }
 
 function getStage(id = state.stage) {
@@ -1278,7 +1317,7 @@ function viewDiscuss() {
             ${notesHtml}
           </section>
 
-          <section class="card" style="background:#f1f4ec">
+          <section class="card card-tinted">
             <h3 style="margin-bottom:14px;font-family:var(--font-serif)">健康的屬靈對話</h3>
             <div class="steps">
               <div class="step">
@@ -1847,11 +1886,65 @@ menuBtn.addEventListener("click", () => {
 
 navBackdrop.addEventListener("click", closeMobileNav);
 
-fontToggleBtn.addEventListener("click", () => {
-  state.prefs.fontSize = state.prefs.fontSize === "large" ? "normal" : "large";
-  applyFontPreference();
-  saveState();
-  showToast(state.prefs.fontSize === "large" ? "已切換為舒適大字模式。" : "已切換為標準字體大小。");
+if (displayToggleBtn && displayPanel) {
+  displayToggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeMobileNav();
+    setDisplayPanelOpen(displayPanel.hidden);
+  });
+  displayPanelClose?.addEventListener("click", () => {
+    setDisplayPanelOpen(false);
+    displayToggleBtn.focus();
+  });
+  displayPanel.addEventListener("click", (e) => {
+    const tBtn = e.target.closest("[data-set-theme]");
+    if (tBtn && VALID_THEMES[tBtn.dataset.setTheme]) {
+      state.prefs.theme = tBtn.dataset.setTheme;
+      applyDisplayPreferences();
+      saveState();
+      const label = state.prefs.theme === "system"
+        ? `跟隨系統（目前為${resolveTheme("system") === "dark" ? "暗黑" : "明亮"}）`
+        : VALID_THEMES[state.prefs.theme];
+      showToast(`已切換為${label}。`);
+      return;
+    }
+    const fBtn = e.target.closest("[data-set-font]");
+    if (fBtn && VALID_FONTS[fBtn.dataset.setFont]) {
+      state.prefs.fontSize = fBtn.dataset.setFont;
+      applyDisplayPreferences();
+      saveState();
+      showToast(`已將文字大小調整為「${VALID_FONTS[state.prefs.fontSize]}」。`);
+    }
+  });
+  displayResetBtn?.addEventListener("click", () => {
+    state.prefs.theme = "light";
+    state.prefs.fontSize = "normal";
+    applyDisplayPreferences();
+    saveState();
+    showToast("已恢復預設顯示設定（明亮模式 · 標準 100%）。");
+  });
+  document.addEventListener("click", (e) => {
+    if (!displayPanel.hidden && displayControl && !displayControl.contains(e.target)) {
+      setDisplayPanelOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !displayPanel.hidden) {
+      setDisplayPanelOpen(false);
+      displayToggleBtn.focus();
+    }
+  });
+}
+
+mediaDark?.addEventListener?.("change", () => {
+  if (state.prefs.theme === "system") applyDisplayPreferences();
+});
+
+window.addEventListener("storage", (e) => {
+  if (e.key === STORE_KEY || e.key === null) {
+    state = loadState();
+    applyDisplayPreferences();
+  }
 });
 
 document.getElementById("closeDialogX").addEventListener("click", closeLegalModal);
@@ -1912,7 +2005,7 @@ function clearAllLocalData() {
   themeSearch = "";
   discussionSource = "daily";
   editingNoteId = null;
-  applyFontPreference();
+  applyDisplayPreferences();
   navigate("home");
   showToast("已完整清除此瀏覽器中的所有本機紀錄與偏好設定。");
 }
@@ -1920,7 +2013,7 @@ function clearAllLocalData() {
 function promptClearAllLocalData() {
   openConfirm(
     "清除所有本機資料與偏好設定？",
-    "這將完整移除此瀏覽器中保存的性格探索結果、作答草稿、讀經打卡、靈修與討論筆記、舒適大字偏好、自動跳題開關，以及外部聖經提醒的本次瀏覽設定，且無法復原。建議先至每日靈修頁匯出備份。",
+    "這將完整移除此瀏覽器中保存的性格探索結果、作答草稿、讀經打卡、靈修與討論筆記、字體大小與明暗模式偏好、自動跳題開關，以及外部聖經提醒的本次瀏覽設定，且無法復原。建議先至每日靈修頁匯出備份。",
     "確定全部清除",
     clearAllLocalData
   );
@@ -2422,5 +2515,5 @@ window.addEventListener("hashchange", () => {
   APP.focus({ preventScroll: true });
 });
 
-applyFontPreference();
+applyDisplayPreferences();
 render();

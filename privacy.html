@@ -36,6 +36,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
+  <script>
+    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -44,9 +47,49 @@
   <header class="header">
     <div class="topbar">
       <a class="brand" href="./" aria-label="返回光的旅程首頁">
-        <img class="brand-lockup" src="assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
+        <img class="brand-lockup logo-light" src="assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
+        <img class="brand-lockup logo-dark" src="assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
       </a>
       <div class="header-tools">
+        <div class="display-control" id="displayControl">
+          <button type="button" class="tool-btn" id="displayToggleBtn" aria-haspopup="true" aria-expanded="false" aria-controls="displayPanel" aria-label="調整顯示：文字大小與明亮暗黑模式" title="調整顯示">
+            <span aria-hidden="true">Aa</span>
+            <span class="tool-text">顯示</span>
+          </button>
+          <div class="display-panel" id="displayPanel" role="dialog" aria-labelledby="displayPanelTitle" hidden>
+            <div class="display-panel-head">
+              <strong id="displayPanelTitle">調整顯示</strong>
+              <button type="button" class="display-panel-close" id="displayPanelClose" aria-label="關閉顯示設定面板">×</button>
+            </div>
+            <div class="display-group">
+              <div class="display-group-label">
+                <span>外觀模式</span>
+                <span class="display-current-value" id="displayThemeLabel">明亮模式</span>
+              </div>
+              <div class="display-segmented cols-3" role="radiogroup" aria-label="外觀模式">
+                <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-theme="light">☀ 明亮</button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="dark">☾ 暗黑</button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="system">◐ 系統</button>
+              </div>
+            </div>
+            <div class="display-group">
+              <div class="display-group-label">
+                <span>文字大小</span>
+                <span class="display-current-value" id="displayFontLabel">標準 · 100%</span>
+              </div>
+              <div class="display-segmented cols-4" role="radiogroup" aria-label="文字大小">
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="small">小<small>94%</small></button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-font="normal">標準<small>100%</small></button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="large">偏大<small>112%</small></button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="xlarge">特大<small>125%</small></button>
+              </div>
+            </div>
+            <div class="display-panel-foot">
+              <span class="display-note">套用至全站所有頁面，僅保存於本機瀏覽器。</span>
+              <button type="button" class="display-reset-btn" id="displayResetBtn">恢復預設</button>
+            </div>
+          </div>
+        </div>
         <a class="btn secondary small-btn" href="./">← 返回主站</a>
       </div>
     </div>
@@ -148,11 +191,119 @@
         /* ignore */
       }
     }
+    const STORE_KEY = "lightJourney.v1";
+    const FONT_LABELS = { small: "小 · 94%", normal: "標準 · 100%", large: "偏大 · 112%", xlarge: "特大 · 125%" };
+    const THEME_LABELS = { light: "明亮模式", dark: "暗黑模式", system: "跟隨系統" };
+    const displayControl = document.getElementById("displayControl");
+    const displayToggleBtn = document.getElementById("displayToggleBtn");
+    const displayPanel = document.getElementById("displayPanel");
+    const displayPanelClose = document.getElementById("displayPanelClose");
+    const displayResetBtn = document.getElementById("displayResetBtn");
+    const displayThemeLabel = document.getElementById("displayThemeLabel");
+    const displayFontLabel = document.getElementById("displayFontLabel");
+    const mediaDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function readRawStore() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        return obj && typeof obj === "object" ? obj : {};
+      } catch {
+        return {};
+      }
+    }
+    function readPrefs() {
+      const p = readRawStore().prefs || {};
+      const fontSize = FONT_LABELS[p.fontSize] ? p.fontSize : "normal";
+      const theme = THEME_LABELS[p.theme] ? p.theme : "light";
+      return { fontSize, theme, autoAdvance: p.autoAdvance !== false };
+    }
+    function savePrefs(next) {
+      const raw = readRawStore();
+      raw.prefs = { ...(raw.prefs || {}), ...next };
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(raw)); } catch {}
+    }
+    function resolveTheme(pref) {
+      if (pref === "system") return mediaDark && mediaDark.matches ? "dark" : "light";
+      return pref === "dark" ? "dark" : "light";
+    }
+    function applyDisplay(prefs = readPrefs()) {
+      if (prefs.fontSize === "normal") delete document.documentElement.dataset.font;
+      else document.documentElement.dataset.font = prefs.fontSize;
+      const resolved = resolveTheme(prefs.theme);
+      document.documentElement.dataset.theme = resolved;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#0c1713" : "#0f3424");
+      if (displayThemeLabel) {
+        displayThemeLabel.textContent = prefs.theme === "system" ? `系統（${resolved === "dark" ? "暗黑" : "明亮"}）` : THEME_LABELS[prefs.theme];
+      }
+      if (displayFontLabel) displayFontLabel.textContent = FONT_LABELS[prefs.fontSize];
+      document.querySelectorAll("[data-set-theme]").forEach((el) => {
+        el.setAttribute("aria-checked", String(el.dataset.setTheme === prefs.theme));
+      });
+      document.querySelectorAll("[data-set-font]").forEach((el) => {
+        el.setAttribute("aria-checked", String(el.dataset.setFont === prefs.fontSize));
+      });
+    }
+    function setPanelOpen(open) {
+      if (!displayPanel || !displayToggleBtn) return;
+      displayPanel.hidden = !open;
+      displayToggleBtn.setAttribute("aria-expanded", String(open));
+    }
+    if (displayToggleBtn && displayPanel) {
+      displayToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPanelOpen(displayPanel.hidden);
+      });
+      displayPanelClose?.addEventListener("click", () => {
+        setPanelOpen(false);
+        displayToggleBtn.focus();
+      });
+      displayPanel.addEventListener("click", (e) => {
+        const tBtn = e.target.closest("[data-set-theme]");
+        if (tBtn) {
+          const prefs = { ...readPrefs(), theme: tBtn.dataset.setTheme };
+          savePrefs(prefs);
+          applyDisplay(prefs);
+          showToast(`已切換為${THEME_LABELS[prefs.theme]}。`);
+          return;
+        }
+        const fBtn = e.target.closest("[data-set-font]");
+        if (fBtn) {
+          const prefs = { ...readPrefs(), fontSize: fBtn.dataset.setFont };
+          savePrefs(prefs);
+          applyDisplay(prefs);
+          showToast(`已將文字大小調整為「${FONT_LABELS[prefs.fontSize]}」。`);
+        }
+      });
+      displayResetBtn?.addEventListener("click", () => {
+        const prefs = { ...readPrefs(), theme: "light", fontSize: "normal" };
+        savePrefs(prefs);
+        applyDisplay(prefs);
+        showToast("已恢復預設顯示設定（明亮模式 · 標準 100%）。");
+      });
+      document.addEventListener("click", (e) => {
+        if (!displayPanel.hidden && !displayControl.contains(e.target)) setPanelOpen(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !displayPanel.hidden) {
+          setPanelOpen(false);
+          displayToggleBtn.focus();
+        }
+      });
+    }
+    mediaDark?.addEventListener?.("change", () => {
+      if (readPrefs().theme === "system") applyDisplay();
+    });
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORE_KEY || e.key === null) applyDisplay();
+    });
+    applyDisplay();
+
     document.getElementById("clearAllPrivacyBtn").addEventListener("click", () => {
-      if (!confirm("確定要清除此瀏覽器中《光的旅程》的所有探索結果、作答草稿、讀經打卡、靈修與討論筆記、字體大小偏好與本次瀏覽設定嗎？此操作無法復原。")) return;
+      if (!confirm("確定要清除此瀏覽器中《光的旅程》的所有探索結果、作答草稿、讀經打卡、靈修與討論筆記、字體大小與明暗模式偏好及本次瀏覽設定嗎？此操作無法復原。")) return;
       removePrefixedKeys(localStorage, "lightJourney.");
       removePrefixedKeys(sessionStorage, "lightJourney.");
-      delete document.documentElement.dataset.font;
+      applyDisplay({ fontSize: "normal", theme: "light", autoAdvance: true });
       showToast("已完整清除所有本機紀錄與偏好設定。");
     });
     const copyBtn = document.getElementById("copyEmailPrivacyBtn");

@@ -12,13 +12,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
+  <script>
+    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="/JOURNEY-IN-LIGHT/styles.css">
 </head>
 <body>
   <header class="header">
     <div class="topbar">
       <a class="brand" href="/JOURNEY-IN-LIGHT/" aria-label="光的旅程首頁">
-        <img class="brand-lockup" src="/JOURNEY-IN-LIGHT/assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
+        <img class="brand-lockup logo-light" src="/JOURNEY-IN-LIGHT/assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
+        <img class="brand-lockup logo-dark" src="/JOURNEY-IN-LIGHT/assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
       </a>
     </div>
   </header>
