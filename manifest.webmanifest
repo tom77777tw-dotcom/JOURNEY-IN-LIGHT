@@ -1,0 +1,25 @@
+{
+  "name": "光的旅程｜性格 × 聖經 × 人生",
+  "short_name": "光的旅程",
+  "description": "透過 20 道性格自我探索題、16 種生命稱號與 5+5 實踐提醒、4 個人生階段指南與 365 則年度每日靈修，陪伴你在每個季節認識自己、在光中成長。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f6ef",
+  "theme_color": "#0f3424",
+  "icons": [
+    {
+      "src": "assets/logo-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/logo-icon.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

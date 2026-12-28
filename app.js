@@ -285,6 +285,7 @@ function activeDevotional() {
     return {
       d: D[themeOverride],
       index: themeOverride,
+      dayOfYear: base.dayOfYear,
       key: base.key,
       date: base.date,
       isCustomTheme: true
@@ -476,13 +477,18 @@ function computeBreakdown(answers = state.answers) {
     const total = lc + rc || 1;
     const leftPct = Math.round((lc / total) * 100);
     const rightPct = 100 - leftPct;
+    const diff = Math.abs(lc - rc);
     return {
       ...dim,
       leftCount: lc,
       rightCount: rc,
       leftPct,
       rightPct,
-      dominant: lc >= rc ? dim.left.code : dim.right.code
+      diff,
+      isNearTie: diff <= 1,
+      isExactTie: lc === rc,
+      dominant: lc >= rc ? dim.left.code : dim.right.code,
+      oppositeCode: lc >= rc ? dim.right.code : dim.left.code
     };
   });
 }
@@ -686,6 +692,7 @@ function viewExplore() {
       <div class="intro-meta">
         <span>約 3–5 分鐘</span>
         <span>20 題生活情境</span>
+        <span>4 面向各 5 題透明計分</span>
         <span>四維偏好光譜</span>
         <span>完全本機運算</span>
       </div>
@@ -906,16 +913,48 @@ function viewResult(query) {
       </section>`
     : "";
 
+  const ownReturnBtn = ctx.isSharedPreview && state.type && P[state.type]
+    ? linkBtn(`返回我的導讀 (${state.type})`, "result", "ghost small-btn")
+    : "";
+
   const sharedBanner = ctx.isSharedPreview
     ? `
       <div class="shared-banner">
         <div>
           <strong>你正在檢視一份分享的導讀（${esc(ctx.type)} · ${esc(p[0])}）</strong>
-          <div style="font-size:.86rem">這不會覆蓋你原本的本機紀錄；你也可以套用或重新探索自己的結果。</div>
+          <div style="font-size:.86rem">此為唯讀預覽，不會覆蓋你原本的本機紀錄；以下已自動隱藏個人資料清除與重新探索按鈕，避免誤觸。</div>
         </div>
         <div class="btns">
           ${btn("套用為我的導讀", "applyShared", "small-btn", `data-type="${esc(ctx.type)}" data-stage="${esc(s.id)}" data-name="${esc(ctx.name)}"`)}
           ${linkBtn("開始我自己的探索", "explore", "secondary small-btn")}
+          ${ownReturnBtn}
+        </div>
+      </div>`
+    : "";
+
+  const nearTieAxes = breakdown ? breakdown.filter((ax) => ax.isNearTie) : [];
+  const flipNeighbor = (axisKey, newLetter) => {
+    const idxMap = { EI: 0, SN: 1, TF: 2, JP: 3 };
+    const chars = ctx.type.split("");
+    chars[idxMap[axisKey]] = newLetter;
+    return chars.join("");
+  };
+  const nearTieNoteHtml = nearTieAxes.length
+    ? `
+      <div class="scoring-near-note">
+        <strong>有 ${nearTieAxes.length} 個面向非常接近平衡：</strong>
+        ${nearTieAxes.map((ax) => ax.isExactTie
+          ? `${ax.title}（${ax.leftCount} 題 : ${ax.rightCount} 題，平手預設歸入 ${ax.left.code}）`
+          : `${ax.title}（${ax.leftCount} 題 : ${ax.rightCount} 題，僅差 1 題）`
+        ).join("、")}。這表示你常能視處境彈性切換，不必被單一代碼框住，也可以參考相近類型：
+        <div class="neighbor-chips">
+          ${nearTieAxes.map((ax) => {
+            const alt = flipNeighbor(ax.key, ax.oppositeCode);
+            const altP = P[alt];
+            return altP
+              ? `<button type="button" class="neighbor-chip" data-action="previewType" data-type="${alt}">看看 ${alt} · ${esc(altP[0])} →</button>`
+              : "";
+          }).join("")}
         </div>
       </div>`
     : "";
@@ -923,27 +962,40 @@ function viewResult(query) {
   const spectrumHtml = breakdown
     ? `
       <section class="card spectrum-card">
-        <div class="eyebrow">偏好分布</div>
+        <div class="eyebrow">偏好分布與計分透明</div>
         <h2 style="font-size:1.45rem;margin:8px 0 4px">你的四維偏好光譜</h2>
-        <p class="muted" style="margin:0;font-size:.9rem">依本次 20 題作答計算（每個面向各 5 題）。比例靠近中間表示你常會視處境靈活調整，並無優劣之分。</p>
+        <p class="muted" style="margin:0;font-size:.9rem">依本次 20 題作答計算（每個面向各 5 題、每題等權重）。比例靠近中間代表你具雙向彈性，並無優劣之分。</p>
         <div class="spectrum-grid">
           ${breakdown.map((ax) => `
             <div class="axis-row">
               <div class="axis-labels">
-                <span class="axis-pole ${ax.dominant === ax.left.code ? "dominant" : ""}">${ax.left.code} ${ax.left.label} ${ax.leftPct}%</span>
-                <span class="axis-pole ${ax.dominant === ax.right.code ? "dominant" : ""}">${ax.rightPct}% ${ax.right.label} ${ax.right.code}</span>
+                <span class="axis-pole ${ax.dominant === ax.left.code ? "dominant" : ""}">${ax.left.code} ${ax.left.label} <span class="axis-pct">${ax.leftPct}%</span></span>
+                <span class="axis-pole ${ax.dominant === ax.right.code ? "dominant" : ""}"><span class="axis-pct">${ax.rightPct}%</span> ${ax.right.label} ${ax.right.code}</span>
               </div>
-              <div class="axis-track" role="img" aria-label="${ax.title}：${ax.left.label} ${ax.leftPct}%，${ax.right.label} ${ax.rightPct}%">
+              <div class="axis-track" role="img" aria-label="${ax.title}：${ax.left.label} ${ax.leftPct}%（${ax.leftCount} 題），${ax.right.label} ${ax.rightPct}%（${ax.rightCount} 題）${ax.isNearTie ? "，接近平衡" : ""}">
                 <div class="axis-fill-left" style="width:${ax.leftPct}%"></div>
                 <div class="axis-fill-right" style="width:${ax.rightPct}%"></div>
               </div>
-              <div class="axis-note">${ax.title}（${ax.leftCount} : ${ax.rightCount}）</div>
+              <div class="axis-meta-row">
+                <span class="axis-note">${ax.title}：${ax.leftCount} 題 : ${ax.rightCount} 題</span>
+                ${ax.isExactTie
+                  ? `<span class="axis-near-badge">平手 · 預設歸入 ${ax.left.code}</span>`
+                  : ax.isNearTie
+                    ? `<span class="axis-near-badge">接近平衡 · 僅差 1 題</span>`
+                    : ""}
+              </div>
             </div>`).join("")}
+        </div>
+        <div class="scoring-transparency">
+          <strong>計分透明說明：</strong>共 20 題、4 個面向各 5 題（每題等權重，完整作答不會出現 50:50 平手；若因特殊異常缺答同分，系統預設歸入前者 E／S／T／J）。
+          ${nearTieNoteHtml}
         </div>
       </section>`
     : `
       <div class="callout" style="margin:0 0 22px">
-        目前為直接選擇的類型，若想查看專屬的<strong>四維偏好百分比光譜</strong>，隨時可以點擊上方「重新探索」完成 20 題情境問答。
+        ${ctx.isSharedPreview
+          ? `目前為分享預覽模式，未包含對方的 20 題作答光譜；點擊上方「<strong>開始我自己的探索</strong>」完成 20 題情境問答，即可建立屬於你的<strong>四維偏好百分比光譜</strong>。`
+          : `目前為直接選擇的類型，若想查看專屬的<strong>四維偏好百分比光譜</strong>與接近平衡提示，隨時可以點擊上方「重新探索」完成 20 題情境問答。`}
       </div>`;
 
   return `
@@ -969,10 +1021,10 @@ function viewResult(query) {
 
       <div class="result-toolbar">
         ${btn("列印／另存 PDF", "printPage", "secondary small-btn")}
-        ${btn("重新探索", "resetQuiz", "secondary small-btn")}
+        ${ctx.isSharedPreview ? "" : btn("重新探索", "resetQuiz", "secondary small-btn")}
         ${btn("帶去一起討論", "discussResult", "secondary small-btn")}
         <button type="button" class="btn ghost small-btn" data-open-legal="disclaimer">ⓘ 非正式測驗警語</button>
-        ${btn("清除所有本機資料", "clearAllData", "danger-ghost small-btn")}
+        ${ctx.isSharedPreview ? "" : btn("清除所有本機資料", "clearAllData", "danger-ghost small-btn")}
       </div>
 
       ${spectrumHtml}
@@ -1075,7 +1127,9 @@ function viewResult(query) {
 
 function viewDaily() {
   const active = activeDevotional();
-  const { d, date, key, index, isCustomTheme } = active;
+  const { d, date, dayOfYear, key, index, isCustomTheme } = active;
+  const isLeapFeb29 = !isCustomTheme && date.getMonth() === 1 && date.getDate() === 29;
+  const isLeapDay366 = !isCustomTheme && dayOfYear === 366;
   const st = computeStats();
   const saved = state.journal[key] || "";
   const isRead = Boolean(state.read[key]);
@@ -1111,6 +1165,8 @@ function viewDaily() {
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:4px">
             <div class="eyebrow">第 ${index + 1} / ${D.length} 則（每年 ${D.length} 則循環）</div>
             <span class="cycle-badge">單元 ${d.unit} · ${esc(getUnit(d.unit).name)}</span>
+            ${isLeapFeb29 ? `<span class="cycle-badge">閏日 2/29 · 對應年度第 60 則</span>` : ""}
+            ${isLeapDay366 ? `<span class="cycle-badge">閏年第 366 天 · 銜接第 1 則循環</span>` : ""}
           </div>
           <h2>${esc(d.title)}</h2>
           <blockquote>「${esc(d.verse)}」</blockquote>
@@ -1167,8 +1223,15 @@ function viewDaily() {
               ${btn("儲存筆記", "saveJournal")}
               ${btn("分享筆記", "shareJournal", "secondary")}
             </div>
-            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
-              ${btn("匯出全部紀錄 (.txt)", "exportBackup", "ghost small-btn", 'style="width:100%"')}
+            <div class="backup-tools">
+              <div class="backup-tools-title">跨裝置備份與還原</div>
+              <div class="backup-tools-grid">
+                ${btn("匯出完整備份 (.json)", "exportBackupJson", "secondary small-btn")}
+                ${btn("匯入備份還原 (.json)", "triggerImportJson", "secondary small-btn")}
+              </div>
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+              ${btn("匯出純文字日記 (.txt)", "exportBackup", "ghost small-btn", 'style="width:100%"')}
+              <p class="backup-note">換手機或更換瀏覽器時，可先匯出 <code>.json</code> 備份檔，再於新裝置匯入還原全部紀錄與偏好。</p>
             </div>
           </section>
         </aside>
@@ -1230,6 +1293,7 @@ function renderThemeBrowser(activeIndex, currentUnitId, isOpen) {
                 <button type="button" role="tab" aria-selected="${!themeSearch.trim() && unit.id === selectedUnitId}" class="unit-tab ${!themeSearch.trim() && unit.id === selectedUnitId ? "active" : ""}" data-action="pickUnit" data-unit="${unit.id}">${unit.id}. ${esc(unit.name)}</button>`).join("")}
             </div>
             <p class="unit-desc" id="unitDesc">${themeSearch.trim() ? "目前顯示跨單元搜尋結果，清空關鍵字即可回到所選單元。" : `${esc(u.name)}：${esc(u.desc)}`}</p>
+            <p class="cycle-leap-note"><strong>循環與閏年對應說明：</strong>365 則靈修依公曆當年第 1–365 天依序對應；逢閏年時，<strong>2/29 對應年度第 60 則</strong>，12/31（第 366 天）自動銜接回第 1 則開始新一輪循環。</p>
           </div>
           <div class="theme-index-grid" id="themeIndexGrid">
             ${renderThemeGridInner(activeIndex, selectedUnitId, themeSearch)}
@@ -1439,12 +1503,23 @@ function formatGuideLines(guide) {
   return `【善用個性優勢・5 個實踐方向】\n${strengthsLines}\n\n【生活態度的提醒・5 個溫柔守望】\n${attitudeLines}`;
 }
 
+function shareUrlForType(type, stageId = "", name = "") {
+  const slug = String(type || "").toLowerCase();
+  const base = SITE_META.canonicalUrl.endsWith("/") ? SITE_META.canonicalUrl : `${SITE_META.canonicalUrl}/`;
+  if (!slug || !P[type]) return base;
+  const params = new URLSearchParams();
+  if (stageId && STAGES.some((s) => s.id === stageId)) params.set("stage", stageId);
+  if (name) params.set("name", String(name).trim().slice(0, 30));
+  const qs = params.toString();
+  return `${base}share/${slug}.html${qs ? `?${qs}` : ""}`;
+}
+
 function typeGuideText(ctx = null) {
   const type = ctx?.type || state.type;
   const p = getProfile(type);
   const guide = getTypeGuide(type);
   if (!p || !guide) return "";
-  return `【光的旅程｜${type} ${p[0]}・5+5 日常實踐指南】\n\n${formatGuideLines(guide)}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  return `【光的旅程｜${type} ${p[0]}・5+5 日常實踐指南】\n\n${formatGuideLines(guide)}\n\n分享預覽頁：${shareUrlForType(type)}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
 }
 
 function resultText(withStage = false, ctx = null) {
@@ -1458,8 +1533,9 @@ function resultText(withStage = false, ctx = null) {
   const sD = D[p[7][si][0]];
   const guide = getTypeGuide(type);
   const guideBlock = guide ? `\n\n${formatGuideLines(guide)}` : "";
+  const shareUrl = shareUrlForType(type, withStage ? stageId : "", ctx?.name || "");
   const intro = `【光的旅程｜${type} ${p[0]}】\n${p[1]}\n\n優勢：${p[2]}\n成長提醒：${p[3]}\n信仰方向：${p[5]}\n「${d.verse}」— ${d.ref}\n\n默想問題：${p[6]}${guideBlock}`;
-  const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n${type} 專屬導讀連結：${shareUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
   if (!withStage) return intro + tail;
   return `${intro}\n\n${s.name}・${s.theme}\n${p[7][si][1]}\n「${sD.verse}」— ${sD.ref}\n討論：${s.question}\n本週實踐：${s.practice}${tail}`;
 }
@@ -1470,10 +1546,20 @@ function topicText() {
 }
 
 function buildShareLink(type, stageId, name) {
-  const base = location.href.split("#")[0];
-  const params = new URLSearchParams({ type, stage: stageId });
-  if (name) params.set("name", name);
-  return `${base}#result?${params.toString()}`;
+  const slug = String(type || "").toLowerCase();
+  if (location.protocol === "file:") {
+    const base = location.href.split("#")[0];
+    const params = new URLSearchParams({ type, stage: stageId });
+    if (name) params.set("name", name);
+    return `${base}#result?${params.toString()}`;
+  }
+  const cleanUrl = location.href.split("#")[0].split("?")[0];
+  const dirBase = cleanUrl.endsWith("/") ? cleanUrl : cleanUrl.replace(/[^/]*$/, "");
+  const params = new URLSearchParams();
+  if (stageId && STAGES.some((s) => s.id === stageId)) params.set("stage", stageId);
+  if (name) params.set("name", String(name).trim().slice(0, 30));
+  const qs = params.toString();
+  return `${dirBase}share/${slug}.html${qs ? `?${qs}` : ""}`;
 }
 
 const feedbackTimers = new WeakMap();
@@ -1631,7 +1717,7 @@ async function exportResultCardPng(ctxInfo) {
     ctx.stroke();
 
     ctx.fillStyle = "#f2dca2";
-    ctx.font = '700 34px "Noto Serif TC", "Songti TC", serif';
+    ctx.font = '600 34px "Noto Serif TC", "Songti TC", serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("光", 115, 112);
@@ -1640,10 +1726,10 @@ async function exportResultCardPng(ctxInfo) {
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.fillStyle = "#f2dca2";
-  ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
+  ctx.font = '600 20px Georgia, "Times New Roman", serif';
   ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 172, 86);
   ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
-  ctx.font = '500 18px "Noto Sans TC", sans-serif';
+  ctx.font = '500 18px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("性格 × 聖經 × 人生", 172, 114);
 
   // Type portrait badge in hero right area
@@ -1659,12 +1745,12 @@ async function exportResultCardPng(ctxInfo) {
 
   // Name & Life Title
   ctx.fillStyle = "#efd79f";
-  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   const greeting = ctxInfo.name ? `${ctxInfo.name} 的生命稱號` : "我的生命稱號";
   ctx.fillText(`${greeting} · ${ctxInfo.type}`, 84, 196);
 
   ctx.fillStyle = "#fffdf8";
-  ctx.font = '700 72px "Noto Serif TC", "Songti TC", serif';
+  ctx.font = '600 72px "Noto Serif TC", "Songti TC", serif';
   ctx.fillText(p[0], 84, 240);
 
   // Gold accent line
@@ -1672,7 +1758,7 @@ async function exportResultCardPng(ctxInfo) {
   ctx.fillRect(84, 342, 130, 4);
 
   ctx.fillStyle = "rgba(230, 240, 233, 0.92)";
-  ctx.font = '500 26px "Noto Sans TC", sans-serif';
+  ctx.font = '500 26px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   wrapCanvasText(ctx, p[1], 84, 368, portraitImg ? W - 456 : W - 168, 38, 2);
 
   // Scripture card
@@ -1684,7 +1770,7 @@ async function exportResultCardPng(ctxInfo) {
   ctx.stroke();
 
   ctx.fillStyle = "#245c49";
-  ctx.font = '700 21px "Noto Sans TC", sans-serif';
+  ctx.font = '700 21px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("核心導讀經文", 116, 540);
 
   ctx.fillStyle = "#0f3229";
@@ -1692,22 +1778,22 @@ async function exportResultCardPng(ctxInfo) {
   const vy = wrapCanvasText(ctx, `「${d.verse}」`, 116, 588, W - 232, 52, 3);
 
   ctx.fillStyle = "#245c49";
-  ctx.font = '700 22px "Noto Sans TC", sans-serif';
+  ctx.font = '700 22px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText(`— ${d.ref} · ${d.title}（中文和合本）`, 116, Math.max(vy + 14, 734));
 
   // Strengths & Growth
   ctx.fillStyle = "#163028";
-  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("優勢特質", 84, 838);
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText(p[2], 216, 838);
 
   ctx.fillStyle = "#163028";
-  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.font = '700 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("成長提醒", 84, 892);
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   wrapCanvasText(ctx, p[3], 216, 892, W - 300, 36, 2);
 
   // Current Life Stage Box
@@ -1719,21 +1805,21 @@ async function exportResultCardPng(ctxInfo) {
   ctx.stroke();
 
   ctx.fillStyle = "#8c6724";
-  ctx.font = '700 22px "Noto Sans TC", sans-serif';
+  ctx.font = '700 22px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText(`${s.icon} ${s.name}・${s.theme}`, 114, 1028);
   ctx.fillStyle = "#2d453b";
-  ctx.font = '500 24px "Noto Sans TC", sans-serif';
+  ctx.font = '500 24px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   wrapCanvasText(ctx, tailored[1], 114, 1072, W - 228, 36, 2);
 
   // Footer copyright, URL & disclaimer
   ctx.fillStyle = "#4c6057";
-  ctx.font = '500 18px "Noto Sans TC", sans-serif';
+  ctx.font = '500 18px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("非正式自我反思工具，非臨床心理測驗或醫療診斷。", 84, 1212);
   ctx.fillStyle = "#163028";
-  ctx.font = '700 19px "Noto Sans TC", sans-serif';
+  ctx.font = '700 19px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", 84, 1244);
   ctx.fillStyle = "#245c49";
-  ctx.font = '600 17px "Noto Sans TC", sans-serif';
+  ctx.font = '600 17px "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
   ctx.fillText(SITE_META.canonicalUrl, 84, 1274);
 
   canvas.toBlob((blob) => {
@@ -1795,6 +1881,135 @@ function exportBackupTxt() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast("已匯出全部靈修與討論紀錄 (.txt)。");
+}
+
+function exportBackupJson() {
+  const payload = {
+    app: "journey-in-light",
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    data: state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `光的旅程-完整備份-${keyDate()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("已匯出完整 JSON 備份檔，可用於跨裝置還原。");
+}
+
+function sanitizeImportedState(rawObj) {
+  if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) {
+    return { ok: false, error: "檔案格式錯誤：內容不是有效的 JSON 物件。" };
+  }
+  const srcData = rawObj.app === "journey-in-light" && rawObj.data && typeof rawObj.data === "object"
+    ? rawObj.data
+    : rawObj;
+  const looksValid = ["type", "stage", "read", "journal", "notes", "prefs", "answers"].some((k) => k in srcData);
+  if (!looksValid) {
+    return { ok: false, error: "找不到《光的旅程》備份欄位，請確認選取的是本站匯出的 .json 檔案。" };
+  }
+  const validLetters = new Set(["E", "I", "S", "N", "T", "F", "J", "P"]);
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const cleanRead = {};
+  if (srcData.read && typeof srcData.read === "object" && !Array.isArray(srcData.read)) {
+    for (const [k, v] of Object.entries(srcData.read)) {
+      if (dateRe.test(k) && v) cleanRead[k] = true;
+    }
+  }
+  const cleanJournal = {};
+  if (srcData.journal && typeof srcData.journal === "object" && !Array.isArray(srcData.journal)) {
+    for (const [k, v] of Object.entries(srcData.journal)) {
+      if (dateRe.test(k) && typeof v === "string" && v.trim()) {
+        cleanJournal[k] = v.slice(0, 3000);
+      }
+    }
+  }
+  const cleanNotes = [];
+  if (Array.isArray(srcData.notes)) {
+    for (const n of srcData.notes.slice(0, 1000)) {
+      if (!n || typeof n !== "object" || typeof n.text !== "string" || !n.text.trim()) continue;
+      cleanNotes.push({
+        id: typeof n.id === "string" && n.id.trim() ? n.id.slice(0, 80) : noteId(),
+        date: typeof n.date === "string" && dateRe.test(n.date) ? n.date : keyDate(),
+        title: typeof n.title === "string" ? n.title.slice(0, 80) : "討論紀錄",
+        ref: typeof n.ref === "string" ? n.ref.slice(0, 80) : "",
+        text: n.text.slice(0, 3000)
+      });
+    }
+  }
+  const nextState = {
+    ...clone(INITIAL_STATE),
+    type: srcData.type && P[String(srcData.type).toUpperCase()] ? String(srcData.type).toUpperCase() : null,
+    stage: STAGES.some((s) => s.id === srcData.stage) ? srcData.stage : "student",
+    name: typeof srcData.name === "string" ? srcData.name.trim().slice(0, 30) : "",
+    answers: Array.isArray(srcData.answers)
+      ? srcData.answers.filter((a) => validLetters.has(a)).slice(0, QUESTIONS.length)
+      : [],
+    read: cleanRead,
+    journal: cleanJournal,
+    notes: cleanNotes,
+    prefs: {
+      fontSize: VALID_FONTS[srcData.prefs?.fontSize] ? srcData.prefs.fontSize : "normal",
+      theme: VALID_THEMES[srcData.prefs?.theme] ? srcData.prefs.theme : "light",
+      autoAdvance: srcData.prefs?.autoAdvance !== false
+    }
+  };
+  return {
+    ok: true,
+    nextState,
+    summary: {
+      typeLabel: nextState.type ? `${nextState.type} · ${P[nextState.type][0]}` : "未設定",
+      readDays: Object.keys(cleanRead).length,
+      journalCount: Object.keys(cleanJournal).length,
+      noteCount: cleanNotes.length
+    }
+  };
+}
+
+function importBackupJsonFile(file) {
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    showToast("備份檔超過 2 MB 上限，請確認檔案是否正確。");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => showToast("讀取檔案失敗，請再試一次。");
+  reader.onload = () => {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(reader.result || ""));
+    } catch {
+      showToast("無法解析 JSON 檔案，請確認檔案未損毀。");
+      return;
+    }
+    const res = sanitizeImportedState(parsed);
+    if (!res.ok) {
+      showToast(res.error);
+      return;
+    }
+    const { nextState, summary } = res;
+    openConfirm(
+      "確認匯入並還原備份資料？",
+      `這將以備份檔內容覆蓋目前瀏覽器紀錄：類型「${summary.typeLabel}」、讀經完成 ${summary.readDays} 天、靈修筆記 ${summary.journalCount} 篇、討論紀錄 ${summary.noteCount} 則。建議必要時先匯出目前備份。`,
+      "確定匯入還原",
+      () => {
+        state = nextState;
+        dailyOffset = 0;
+        themeOverride = null;
+        editingNoteId = null;
+        applyDisplayPreferences();
+        saveState();
+        render();
+        showToast(`已成功匯入備份：${summary.readDays} 天打卡、${summary.journalCount} 篇筆記、${summary.noteCount} 則討論紀錄。`);
+      }
+    );
+  };
+  reader.readAsText(file, "utf-8");
 }
 
 /* ==========================================================================
@@ -2142,6 +2357,10 @@ APP.addEventListener("change", (e) => {
   if (e.target.id === "autoAdvanceToggle") {
     state.prefs.autoAdvance = e.target.checked;
     saveState();
+  } else if (e.target.id === "importJsonInput") {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    importBackupJsonFile(file);
   }
 });
 
@@ -2338,7 +2557,7 @@ APP.addEventListener("click", (e) => {
     case "copyResultLink": {
       const ctx = resolveResultContext(parseRoute().query);
       const url = buildShareLink(ctx.type, ctx.stageId, ctx.name);
-      copyText(url, "已複製結果分享連結（以網址參數唯讀預覽，不會覆蓋對方紀錄）。", b);
+      copyText(url, `已複製 ${ctx.type} 專屬分享連結（貼至社群可顯示此類型專屬預覽，且不會覆蓋對方紀錄）。`, b);
       break;
     }
 
@@ -2451,6 +2670,14 @@ APP.addEventListener("click", (e) => {
 
     case "exportBackup":
       exportBackupTxt();
+      break;
+
+    case "exportBackupJson":
+      exportBackupJson();
+      break;
+
+    case "triggerImportJson":
+      document.getElementById("importJsonInput")?.click();
       break;
 
     case "shareDaily":
