@@ -444,9 +444,16 @@ function viewHome() {
         </div>
         <div class="hero-media">
           <picture>
-            <source srcset="assets/hero-main.webp" type="image/webp">
-            <img src="assets/hero-main.jpg" alt="晨光灑落在打開的聖經與橄欖枝上" width="1440" height="810" decoding="async" fetchpriority="high">
+            <source srcset="assets/hero-main.webp?v=2" type="image/webp">
+            <img src="assets/hero-main.jpg?v=2" alt="晨光灑落在打開的聖經與橄欖枝上" width="1440" height="810" decoding="async" fetchpriority="high">
           </picture>
+          <div class="hero-crest" aria-hidden="true">
+            <img src="assets/logo-192.png?v=2" alt="" width="38" height="38">
+            <span>
+              <strong>光的旅程</strong>
+              <small>JOURNEY IN LIGHT</small>
+            </span>
+          </div>
           <div class="quote-overlay">
             <p>「你的話是我腳前的燈，是我路上的光。」</p>
             <small>詩篇 119:105（中文和合本）</small>
@@ -764,6 +771,7 @@ function viewResult(query) {
           </div>
         </div>
         <div class="type-mark">
+          <img class="result-emblem" src="assets/logo-192.png?v=2" alt="" aria-hidden="true" width="54" height="54">
           <strong>${esc(ctx.type)}</strong>
           <span>${esc(s.name)}</span>
         </div>
@@ -1279,13 +1287,25 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function exportResultCardPng(ctxInfo) {
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function exportResultCardPng(ctxInfo) {
   const p = getProfile(ctxInfo.type);
   if (!p) return;
   const s = getStage(ctxInfo.stageId);
   const si = STAGES.indexOf(s);
   const d = D[p[4]];
   const tailored = p[7][si];
+
+  const logoImg = await loadImage("assets/logo-192.png?v=2");
 
   const W = 1080;
   const H = 1350;
@@ -1298,40 +1318,44 @@ function exportResultCardPng(ctxInfo) {
   ctx.fillStyle = "#f8f6ef";
   ctx.fillRect(0, 0, W, H);
 
-  // Top deep forest hero header
+  // Top deep emerald hero header
   const grad = ctx.createLinearGradient(0, 0, W, 470);
-  grad.addColorStop(0, "#0f3229");
-  grad.addColorStop(1, "#1e5645");
+  grad.addColorStop(0, "#0d2f22");
+  grad.addColorStop(1, "#164836");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, 460);
 
   // Subtle gold outer border
-  ctx.strokeStyle = "rgba(239, 215, 159, 0.45)";
+  ctx.strokeStyle = "rgba(242, 220, 162, 0.48)";
   ctx.lineWidth = 2;
   ctx.strokeRect(36, 36, W - 72, H - 72);
 
-  // Brand mark badge
-  drawRoundedRect(ctx, 84, 80, 62, 62, 16);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(239, 215, 159, 0.7)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  // Real luxury brand emblem (fallback to vector badge if unavailable)
+  if (logoImg) {
+    ctx.drawImage(logoImg, 80, 72, 74, 74);
+  } else {
+    drawRoundedRect(ctx, 84, 80, 62, 62, 16);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.72)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-  ctx.fillStyle = "#efd79f";
-  ctx.font = '700 34px "Noto Serif TC", "Songti TC", serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("光", 115, 112);
+    ctx.fillStyle = "#f2dca2";
+    ctx.font = '700 34px "Noto Serif TC", "Songti TC", serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("光", 115, 112);
+  }
 
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#efd79f";
+  ctx.fillStyle = "#f2dca2";
   ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 164, 88);
-  ctx.fillStyle = "rgba(220, 232, 224, 0.85)";
+  ctx.fillText("JOURNEY IN LIGHT · 光的旅程", 172, 86);
+  ctx.fillStyle = "rgba(220, 232, 224, 0.88)";
   ctx.font = '500 18px "Noto Sans TC", sans-serif';
-  ctx.fillText("性格 × 聖經 × 人生", 164, 116);
+  ctx.fillText("性格 × 聖經 × 人生", 172, 114);
 
   // Name & Life Title
   ctx.fillStyle = "#efd79f";

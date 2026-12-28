@@ -36,7 +36,11 @@
 ```text
 journey-in-light/
 ├── assets/
-│   ├── hero-main.webp       # 首頁主視覺（WebP 最佳化版，1440×810）
+│   ├── logo-icon.png        # 512×512 高解析透明品牌徽章（奢華金框「光」字）
+│   ├── logo-192.png         # 192×192 透明品牌徽章（主視覺徽章、結果卡與分享圖用）
+│   ├── logo-wordmark.png    # 透明橫式書法品牌標準字（光的旅程）
+│   ├── logo-full.png        # 透明完整橫式品牌標誌（頁首與頁尾）
+│   ├── hero-main.webp       # 首頁主視覺（奢華調色 WebP 最佳化版，1440×810）
 │   ├── hero-main.jpg        # 首頁主視覺（JPEG 備援版，1440×810）
 │   ├── og-cover.png         # 1200×630 橫式社群預覽封面
 │   ├── favicon.png          # 128×128 網站圖示
