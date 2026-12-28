@@ -227,6 +227,19 @@ function getTypeGuide(type = state.type) {
   return type && typeof TYPE_GUIDES !== "undefined" && TYPE_GUIDES[type] ? TYPE_GUIDES[type] : null;
 }
 
+function typePortraitSrc(type) {
+  return type && P[type] ? `assets/types/${type.toLowerCase()}.png?v=1` : "";
+}
+
+function typePortraitImg(type, className = "type-portrait", { eager = false, decorative = false } = {}) {
+  const p = getProfile(type);
+  if (!p) return "";
+  const alt = decorative ? "" : `${type} ${p[0]} 性格插畫徽章`;
+  const aria = decorative ? ' aria-hidden="true"' : "";
+  const loading = eager ? 'decoding="async"' : 'loading="lazy" decoding="async"';
+  return `<img class="${className}" src="${typePortraitSrc(type)}" alt="${esc(alt)}"${aria} width="340" height="272" ${loading}>`;
+}
+
 function mailtoHref(subject = SITE_META.contactSubject) {
   return `mailto:${SITE_META.contactEmail}?subject=${encodeURIComponent(subject)}`;
 }
@@ -512,9 +525,12 @@ function viewHome() {
   const welcomeRibbon = hasProfile
     ? `
       <div class="welcome-ribbon">
-        <div>
-          <strong>歡迎回來${state.name ? `，${esc(state.name)}` : ""}！</strong>
-          <p>你目前的導讀設定為 <strong>${esc(state.type)}・${esc(p[0])}</strong>（${esc(st.name)}）</p>
+        <div class="welcome-ribbon-lead">
+          ${typePortraitImg(state.type, "ribbon-portrait", { decorative: true })}
+          <div>
+            <strong>歡迎回來${state.name ? `，${esc(state.name)}` : ""}！</strong>
+            <p>你目前的導讀設定為 <strong>${esc(state.type)}・${esc(p[0])}</strong>（${esc(st.name)}）</p>
+          </div>
         </div>
         <div class="btns">
           ${linkBtn("繼續查看我的導讀", "result", "small-btn")}
@@ -681,7 +697,13 @@ function viewExplore() {
         ${btn("開始 20 題探索", "startQuiz")}
         ${btn("我已知道 MBTI 類型", "directType", "secondary")}
       </div>
-      ${getProfile() ? `<div class="callout">你目前已儲存 <strong>${esc(state.type)}・${esc(getProfile()[0])}</strong> 的結果。${linkBtn("查看上次導讀", "result", "ghost small-btn")}</div>` : ""}`;
+      ${getProfile() ? `
+        <div class="callout saved-type-callout">
+          ${typePortraitImg(state.type, "ribbon-portrait", { decorative: true })}
+          <div>
+            你目前已儲存 <strong>${esc(state.type)}・${esc(getProfile()[0])}</strong> 的結果。${linkBtn("查看上次導讀", "result", "ghost small-btn")}
+          </div>
+        </div>` : ""}`;
   } else if (quiz.mode === "test") {
     const q = QUESTIONS[quiz.idx];
     const answer = quiz.answers[quiz.idx];
@@ -717,17 +739,25 @@ function viewExplore() {
       </div>
       <p class="kbd-hint">鍵盤捷徑：<kbd>A</kbd> / <kbd>1</kbd> 選 A，<kbd>B</kbd> / <kbd>2</kbd> 選 B，<kbd>←</kbd> 上一題，<kbd>→</kbd> 下一題</p>`;
   } else if (quiz.mode === "direct") {
+    const selectedProfile = quiz.chosen ? P[quiz.chosen] : null;
     content = `
       ${renderStepper(2)}
       <h2>選擇你的 MBTI 類型</h2>
-      <p class="description">如果你已經知道自己的性格偏好類型，可以直接點選查看相應的生命稱號與聖經導讀。</p>
+      <p class="description">如果你已經知道自己的性格偏好類型，可以直接點選插畫圖卡，查看相應的生命稱號與聖經導讀。</p>
       <div class="type-grid">
         ${Object.entries(P).map(([type, p]) => `
           <button type="button" class="type-selector ${quiz.chosen === type ? "chosen" : ""}" data-action="pickType" data-type="${type}" aria-pressed="${quiz.chosen === type}">
+            <span class="type-chosen-badge" aria-hidden="true">✓</span>
+            ${typePortraitImg(type, "selector-portrait", { decorative: true })}
             <strong>${type}</strong>
             <span>${esc(p[0])}</span>
           </button>`).join("")}
       </div>
+      ${selectedProfile ? `
+        <div class="selected-type-preview" role="status" aria-live="polite">
+          <strong>已選取 ${esc(quiz.chosen)} · ${esc(selectedProfile[0])}</strong>
+          <p>${esc(selectedProfile[1])}</p>
+        </div>` : ""}
       <div class="quiz-actions">
         ${btn("← 返回", "backIntro", "secondary")}
         ${btn("選擇人生階段 →", "directNext", "", quiz.chosen ? "" : "disabled")}
@@ -736,7 +766,13 @@ function viewExplore() {
     const chosenProfile = P[quiz.chosen];
     content = `
       ${renderStepper(3)}
-      <div class="tag gold">${esc(quiz.chosen)} · ${esc(chosenProfile[0])}</div>
+      <div class="stage-type-reveal">
+        ${typePortraitImg(quiz.chosen, "stage-reveal-portrait", { eager: true })}
+        <div>
+          <div class="tag gold">${esc(quiz.chosen)} · ${esc(chosenProfile[0])}</div>
+          <p>${esc(chosenProfile[1])}</p>
+        </div>
+      </div>
       <h2 style="margin-top:12px">選擇你此刻的生命階段</h2>
       <p class="description">這不是年齡限制，請選擇最貼近當下生活狀態的季節，完成後仍可隨時自由切換。</p>
       <div class="life-options">
@@ -925,10 +961,9 @@ function viewResult(query) {
             ${btn("分享文字導讀", "shareResult", "on-dark")}
           </div>
         </div>
-        <div class="type-mark">
-          <img class="result-emblem" src="assets/logo-192.png?v=2" alt="" aria-hidden="true" width="54" height="54">
-          <strong>${esc(ctx.type)}</strong>
-          <span>${esc(s.name)}</span>
+        <div class="type-mark type-mark-illustrated">
+          ${typePortraitImg(ctx.type, "result-portrait", { eager: true })}
+          <span class="type-mark-meta"><strong>${esc(ctx.type)}</strong> · ${esc(s.name)}</span>
         </div>
       </section>
 
@@ -1026,8 +1061,11 @@ function viewResult(query) {
           <div class="drawer-type-grid">
             ${Object.entries(P).map(([code, item]) => `
               <button type="button" class="mini-type-btn ${code === ctx.type ? "current" : ""}" data-action="previewType" data-type="${code}">
-                <strong>${code}</strong>
-                <span>${esc(item[0])}</span>
+                ${typePortraitImg(code, "mini-portrait", { decorative: true })}
+                <div class="mini-type-meta">
+                  <strong>${code}</strong>
+                  <span>${esc(item[0])}</span>
+                </div>
               </button>`).join("")}
           </div>
         </div>
@@ -1553,7 +1591,10 @@ async function exportResultCardPng(ctxInfo) {
   const d = D[p[4]];
   const tailored = p[7][si];
 
-  const logoImg = await loadImage("assets/logo-192.png?v=2");
+  const [logoImg, portraitImg] = await Promise.all([
+    loadImage("assets/logo-192.png?v=2"),
+    loadImage(typePortraitSrc(ctxInfo.type))
+  ]);
 
   const W = 1080;
   const H = 1350;
@@ -1605,6 +1646,17 @@ async function exportResultCardPng(ctxInfo) {
   ctx.font = '500 18px "Noto Sans TC", sans-serif';
   ctx.fillText("性格 × 聖經 × 人生", 172, 114);
 
+  // Type portrait badge in hero right area
+  if (portraitImg) {
+    drawRoundedRect(ctx, 718, 122, 286, 260, 28);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 220, 162, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.drawImage(portraitImg, 728, 146, 266, 213);
+  }
+
   // Name & Life Title
   ctx.fillStyle = "#efd79f";
   ctx.font = '700 24px "Noto Sans TC", sans-serif';
@@ -1621,7 +1673,7 @@ async function exportResultCardPng(ctxInfo) {
 
   ctx.fillStyle = "rgba(230, 240, 233, 0.92)";
   ctx.font = '500 26px "Noto Sans TC", sans-serif';
-  wrapCanvasText(ctx, p[1], 84, 368, W - 168, 38, 2);
+  wrapCanvasText(ctx, p[1], 84, 368, portraitImg ? W - 456 : W - 168, 38, 2);
 
   // Scripture card
   drawRoundedRect(ctx, 76, 504, W - 152, 286, 22);
