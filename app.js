@@ -1171,7 +1171,7 @@ function render() {
    Share, Copy & Export Helpers
    ========================================================================== */
 function readingText(d) {
-  return `【光的旅程｜${d.title}】\n「${d.verse}」\n— ${d.ref}（中文和合本經文摘錄）\n\n導讀：${d.thought}\n反思：${d.q}\n行動：${d.act}\n\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  return `【光的旅程｜${d.title}】\n「${d.verse}」\n— ${d.ref}（中文和合本經文摘錄）\n\n導讀：${d.thought}\n反思：${d.q}\n行動：${d.act}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
 }
 
 function resultText(withStage = false, ctx = null) {
@@ -1184,14 +1184,14 @@ function resultText(withStage = false, ctx = null) {
   const d = D[p[4]];
   const sD = D[p[7][si][0]];
   const intro = `【光的旅程｜${type} ${p[0]}】\n${p[1]}\n\n優勢：${p[2]}\n成長提醒：${p[3]}\n信仰方向：${p[5]}\n「${d.verse}」— ${d.ref}\n\n默想問題：${p[6]}`;
-  const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  const tail = `\n\n（非正式自我反思工具，非心理測驗或醫療診斷）\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
   if (!withStage) return intro + tail;
   return `${intro}\n\n${s.name}・${s.theme}\n${p[7][si][1]}\n「${sD.verse}」— ${sD.ref}\n討論：${s.question}\n本週實踐：${s.practice}${tail}`;
 }
 
 function topicText() {
   const t = getTopic();
-  return `【光的旅程｜一起討論】\n${t.title} · ${t.ref}\n「${t.verse}」\n\n導讀：${t.thought}\n\n1. ${t.question}\n2. ${t.extra}\n\n一起分享領受與代禱。\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
+  return `【光的旅程｜一起討論】\n${t.title} · ${t.ref}\n「${t.verse}」\n\n導讀：${t.thought}\n\n1. ${t.question}\n2. ${t.extra}\n\n一起分享領受與代禱。\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程 JOURNEY IN LIGHT · Tom Chen`;
 }
 
 function buildShareLink(type, stageId, name) {
@@ -1401,13 +1401,16 @@ function exportResultCardPng(ctxInfo) {
   ctx.font = '500 24px "Noto Sans TC", sans-serif';
   wrapCanvasText(ctx, tailored[1], 114, 1072, W - 228, 36, 2);
 
-  // Footer copyright & disclaimer
+  // Footer copyright, URL & disclaimer
   ctx.fillStyle = "#4c6057";
   ctx.font = '500 18px "Noto Sans TC", sans-serif';
-  ctx.fillText("非正式自我反思工具，非臨床心理測驗或醫療診斷。", 84, 1226);
+  ctx.fillText("非正式自我反思工具，非臨床心理測驗或醫療診斷。", 84, 1212);
   ctx.fillStyle = "#163028";
-  ctx.font = '700 20px "Noto Sans TC", sans-serif';
-  ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", 84, 1260);
+  ctx.font = '700 19px "Noto Sans TC", sans-serif';
+  ctx.fillText("© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen", 84, 1244);
+  ctx.fillStyle = "#245c49";
+  ctx.font = '600 17px "Noto Sans TC", sans-serif';
+  ctx.fillText(SITE_META.canonicalUrl, 84, 1274);
 
   canvas.toBlob((blob) => {
     if (!blob) {
@@ -2034,7 +2037,7 @@ APP.addEventListener("click", (e) => {
     case "shareNote": {
       const n = state.notes.find((x) => x.id === b.dataset.id);
       if (n) {
-        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n© 2026 光的旅程`);
+        shareText(`【光的旅程｜討論筆記】\n${n.title} · ${n.ref}\n${n.text}\n\n網站：${SITE_META.canonicalUrl}\n© 2026 光的旅程`);
       }
       break;
     }

@@ -18,6 +18,7 @@ const SITE_META = {
   copyrightLine: "© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）",
   shortWarning: "【警語】本站性格探索為非正式 MBTI 概念自我反思工具，非臨床心理測驗、醫療診斷或教會牧養替代；經文摘錄參考中文和合本（CUV），導讀為本站自編。若正面臨嚴重情緒困擾或身心危機，請尋求專業協助（台灣 1925 安心專線／1995 生命線／113 保護專線）。",
   privacyLine: "個人測驗、讀經紀錄與靈修筆記僅保存在本機瀏覽器，除非您主動分享，否則不會上傳任何資料。",
+  canonicalUrl: "https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/",
   storageKey: "lightJourney.v1",
   draftKey: "lightJourney.quizDraft.v1",
   version: "v2.0"

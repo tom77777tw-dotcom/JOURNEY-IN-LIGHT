@@ -4,6 +4,9 @@
 
 **《光的旅程》**是一款零依賴、純前端本機運算的性格探索與每日靈修網站。透過 20 道日常情境問答、16 種生命稱號導讀、4 個人生階段指南與 24 則每日靈修，陪伴使用者在每個季節認識自己、愛人，也更親近神。
 
+- 線上網站：[https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/](https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/)
+- 獨立隱私權政策：[https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/privacy.html](https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/privacy.html)
+
 ---
 
 ## 核心特色
