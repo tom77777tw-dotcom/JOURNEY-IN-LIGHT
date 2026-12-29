@@ -55,8 +55,8 @@ journey-in-light/
 │   ├── logo-wordmark.png    # 透明橫式書法品牌標準字（光的旅程）
 │   ├── logo-full.png        # 透明完整橫式品牌標誌（明亮模式頁首與頁尾）
 │   ├── logo-full-dark.png   # 透明完整橫式品牌標誌（暗黑模式象牙金字版）
-│   ├── hero-main.webp       # 首頁主視覺（奢華調色 WebP 最佳化版，1440×810）
-│   ├── hero-main.jpg        # 首頁主視覺（JPEG 備援版，1440×810）
+│   ├── hero-main.webp       # 首頁主視覺（與光前行 WebP 最佳化版，1024×577）
+│   ├── hero-main.jpg        # 首頁主視覺（與光前行 JPEG 備援版，1024×577）
 │   ├── og-cover.png         # 1200×630 橫式社群預覽封面
 │   ├── favicon.png          # 128×128 網站圖示
 │   ├── favicon-32.png       # 32×32 分頁圖示

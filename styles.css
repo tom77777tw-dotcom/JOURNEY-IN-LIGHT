@@ -726,8 +726,8 @@ html[data-theme="dark"] .btn.danger-ghost {
    ========================================================================== */
 .hero {
   display: grid;
-  grid-template-columns: 1.04fr 0.96fr;
-  min-height: 490px;
+  grid-template-columns: 0.84fr 1.16fr;
+  min-height: 440px;
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--paper);
@@ -737,7 +737,7 @@ html[data-theme="dark"] .btn.danger-ghost {
 }
 
 .hero-copy {
-  padding: clamp(32px, 5vw, 62px) clamp(26px, 4.2vw, 54px);
+  padding: clamp(28px, 3.8vw, 46px) clamp(26px, 3.4vw, 42px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -800,16 +800,14 @@ html[data-theme="dark"] .hero-copy {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 72% center;
+  object-position: 16% center;
 }
 
 .hero-media::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(13, 47, 34, 0.08) 0%, transparent 20%),
-    linear-gradient(180deg, transparent 78%, rgba(13, 47, 34, 0.12) 100%);
+  background: linear-gradient(90deg, rgba(13, 47, 34, 0.05) 0%, transparent 12%);
   pointer-events: none;
 }
 
@@ -2992,7 +2990,17 @@ html[data-theme="dark"] .skeleton-line {
   }
 
   .hero {
-    min-height: 430px;
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .hero-media {
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+  }
+
+  .hero-media > picture > img {
+    object-position: center center;
   }
 
   .stage-grid {
@@ -3092,8 +3100,8 @@ html[data-theme="dark"] .skeleton-line {
   }
 
   .hero-media {
-    min-height: 230px;
-    aspect-ratio: 16 / 10;
+    min-height: 196px;
+    aspect-ratio: 16 / 9;
   }
 
   .home-grid,

@@ -591,8 +591,8 @@ function viewHome() {
         </div>
         <div class="hero-media">
           <picture>
-            <source srcset="assets/hero-main.webp?v=2" type="image/webp">
-            <img src="assets/hero-main.jpg?v=2" alt="晨光灑落在打開的聖經與橄欖枝上" width="1440" height="810" decoding="async" fetchpriority="high">
+            <source srcset="assets/hero-main.webp?v=3" type="image/webp">
+            <img src="assets/hero-main.jpg?v=3" alt="與光前行：晨光灑落在打開的聖經與橄欖枝上" width="1024" height="577" decoding="async" fetchpriority="high">
           </picture>
         </div>
       </section>
