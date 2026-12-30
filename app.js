@@ -870,13 +870,7 @@ function viewHome() {
     <div class="container">
       <section class="hero">
         <div class="hero-copy">
-          <div class="hero-eyebrow-row">
-            <div class="eyebrow">${t("性格 × 聖經 × 人生", "Personality × Scripture × Life")}</div>
-            <div class="lang-pill-group" role="group" aria-label="${t("語言切換", "Language switcher")}">
-              <button type="button" class="lang-pill-btn" data-set-lang="zh" aria-pressed="${!isEn()}">中文</button>
-              <button type="button" class="lang-pill-btn" data-set-lang="en" aria-pressed="${isEn()}">EN</button>
-            </div>
-          </div>
+          <div class="eyebrow">${t("性格 × 聖經 × 人生", "Personality × Scripture × Life")}</div>
           <h1>${t("認識自己，<br>在光中成長。", "Know Yourself,<br>Grow in the Light.")}</h1>
           <p class="lead">${t(
             "每一種性格都有獨特的生命故事。透過性格探索與聖經導讀，在人生不同的季節，學習認識自己、愛人，也更親近神。",
@@ -3967,12 +3961,6 @@ function promptClearAllLocalData() {
 document.getElementById("clearLocalDataBtn").addEventListener("click", promptClearAllLocalData);
 
 document.addEventListener("click", (e) => {
-  const langBtn = e.target.closest("[data-set-lang]");
-  if (langBtn && VALID_LANGS[langBtn.dataset.setLang]) {
-    closeMobileNav();
-    setLanguage(langBtn.dataset.setLang);
-    return;
-  }
   const bibleLink = e.target.closest('a[data-external-bible="true"]');
   if (bibleLink) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

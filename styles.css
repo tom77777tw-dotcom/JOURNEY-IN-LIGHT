@@ -3997,51 +3997,6 @@ html[data-lang="en"] .label {
   letter-spacing: 0.11em;
 }
 
-.hero-eyebrow-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.lang-pill-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--cream-soft);
-  border: 1px solid var(--line-strong);
-  flex-shrink: 0;
-}
-
-.lang-pill-btn {
-  min-height: 44px;
-  min-width: 50px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.lang-pill-btn:hover {
-  color: var(--forest);
-  background: var(--sage);
-}
-
-.lang-pill-btn[aria-pressed="true"] {
-  background: var(--btn-bg);
-  color: #fff;
-}
-
 .lang-tool-btn {
   font-family: var(--font-latin);
   font-size: 0.82rem;
@@ -4104,8 +4059,7 @@ html[data-lang="en"] .label {
   .tag,
   .share-channel-card,
   .share-preview-stage,
-  .share-caption-box,
-  .lang-pill-group {
+  .share-caption-box {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
     color: CanvasText !important;
@@ -4130,7 +4084,6 @@ html[data-lang="en"] .label {
   .stage-pill,
   .neighbor-chip,
   .tool-btn,
-  .lang-pill-btn,
   .date-button,
   .rhythm-day,
   .display-reset-btn,
@@ -4142,7 +4095,6 @@ html[data-lang="en"] .label {
 
   .btn:not(.secondary):not(.ghost):not(.danger-ghost),
   .seg-btn[aria-checked="true"],
-  .lang-pill-btn[aria-pressed="true"],
   .unit-tab.active,
   .topic-selector button.active,
   .stage-pill.active,
