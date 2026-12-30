@@ -40,24 +40,27 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
   <script>
-    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");}catch(e){}})();
+    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");var sq=new URLSearchParams(location.search).get("lang");var lg=(sq==="en"||sq==="zh")?sq:(p.lang==="en"?"en":"zh");document.documentElement.dataset.lang=lg;document.documentElement.lang=lg==="en"?"en":"zh-Hant-TW";}catch(e){}})();
   </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">跳至主要內容</a>
+  <a class="skip-link" id="pSkipLink" href="#main">跳至主要內容</a>
 
   <header class="header">
     <div class="topbar">
-      <a class="brand" href="./" aria-label="返回光的旅程首頁">
+      <a class="brand" id="pBrandLink" href="./" aria-label="返回光的旅程首頁">
         <img class="brand-lockup logo-light" src="assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
         <img class="brand-lockup logo-dark" src="assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
       </a>
       <div class="header-tools">
+        <button type="button" class="tool-btn lang-tool-btn" id="langToggleBtn" aria-label="Switch to English / 切換為英文" title="切換語言 / Switch Language">
+          <span class="lang-btn-short" aria-hidden="true">EN</span>
+        </button>
         <div class="display-control" id="displayControl">
           <button type="button" class="tool-btn" id="displayToggleBtn" aria-haspopup="true" aria-expanded="false" aria-controls="displayPanel" aria-label="調整顯示：文字大小與明亮暗黑模式" title="調整顯示">
             <span aria-hidden="true">Aa</span>
-            <span class="tool-text">顯示</span>
+            <span class="tool-text" id="displayToggleText">顯示</span>
           </button>
           <div class="display-panel" id="displayPanel" role="dialog" aria-labelledby="displayPanelTitle" hidden>
             <div class="display-panel-head">
@@ -66,10 +69,10 @@
             </div>
             <div class="display-group">
               <div class="display-group-label">
-                <span>外觀模式</span>
+                <span id="displayThemeGroupTitle">外觀模式</span>
                 <span class="display-current-value" id="displayThemeLabel">明亮模式</span>
               </div>
-              <div class="display-segmented cols-3" role="radiogroup" aria-label="外觀模式">
+              <div class="display-segmented cols-3" role="radiogroup" id="displayThemeGroup" aria-label="外觀模式">
                 <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-theme="light">☀ 明亮</button>
                 <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="dark">☾ 暗黑</button>
                 <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="system">◐ 系統</button>
@@ -77,10 +80,10 @@
             </div>
             <div class="display-group">
               <div class="display-group-label">
-                <span>文字大小</span>
+                <span id="displayFontGroupTitle">文字大小</span>
                 <span class="display-current-value" id="displayFontLabel">標準 · 100%</span>
               </div>
-              <div class="display-segmented cols-4" role="radiogroup" aria-label="文字大小">
+              <div class="display-segmented cols-4" role="radiogroup" id="displayFontGroup" aria-label="文字大小">
                 <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="small">小<small>94%</small></button>
                 <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-font="normal">標準<small>100%</small></button>
                 <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="large">偏大<small>112%</small></button>
@@ -88,18 +91,18 @@
               </div>
             </div>
             <div class="display-panel-foot">
-              <span class="display-note">套用至全站所有頁面，僅保存於本機瀏覽器。</span>
+              <span class="display-note" id="displayNoteText">套用至全站所有頁面，僅保存於本機瀏覽器。</span>
               <button type="button" class="display-reset-btn" id="displayResetBtn">恢復預設</button>
             </div>
           </div>
         </div>
-        <a class="btn secondary small-btn" href="./">← 返回主站</a>
+        <a class="btn secondary small-btn" id="pBackBtn" href="./">← 返回主站</a>
       </div>
     </div>
   </header>
 
   <main id="main" class="prose-page">
-    <article class="prose-card">
+    <article class="prose-card" id="privacyArticleZh">
       <div class="eyebrow">透明、安全、本機保存</div>
       <h1>隱私權政策、版權宣告與警語</h1>
       <p class="fine">最後更新日期：2026 年 12 月 28 日 · 站長／開發者：Tom Chen</p>
@@ -112,7 +115,7 @@
       <p>《光的旅程》重視您的安靜閱讀空間與隱私權，<strong>不設後端資料庫，您的測驗作答與筆記不送出至任何本站伺服器</strong>：</p>
       <ul>
         <li>無須註冊帳號、不要求填寫電子郵件或任何足以識別真實身分的個人資料。</li>
-        <li>您的稱呼（選填）、性格探索答案與結果、生命階段偏好、閱讀字體大小與明暗模式偏好、自動前進開關、每日讀經打卡紀錄、靈修筆記及討論筆記，皆只儲存在您裝置的瀏覽器本機空間（<code>localStorage</code> 鍵值：<code>lightJourney.v1</code>；作答草稿與本次瀏覽外部聖經提醒設定暫存於 <code>sessionStorage</code>：<code>lightJourney.quizDraft.v1</code>、<code>lightJourney.skipBibleNotice.v1</code>）。</li>
+        <li>您的稱呼（選填）、性格探索答案與結果、生命階段偏好、語言與閱讀字體大小及明暗模式偏好、自動前進開關、每日讀經打卡紀錄、靈修筆記及討論筆記，皆只儲存在您裝置的瀏覽器本機空間（<code>localStorage</code> 鍵值：<code>lightJourney.v1</code>；作答草稿與本次瀏覽外部聖經提醒設定暫存於 <code>sessionStorage</code>：<code>lightJourney.quizDraft.v1</code>、<code>lightJourney.skipBibleNotice.v1</code>）。</li>
         <li>除非您主動點擊「複製結果分享連結」、「分享導讀／筆記」或下載文字／圖片檔案，否則本站程式碼不會主動送出您的作答內容或筆記（請留意：分享連結的網址參數可由使用者自行組合或預覽，並非私密帳號憑證）。</li>
         <li><strong>第三方服務與連線紀錄揭露：</strong>本網站託管於 <strong>GitHub Pages</strong>，瀏覽頁面時 GitHub 基礎設施可能會依其隱私政策處理標準連線資訊（如 IP 位址、瀏覽器類型與存取時間）；頁面亦載入 <strong>Google Fonts</strong>（僅單一字型 <code>Noto Serif TC</code> 字重 600）以提升閱讀質感；若您主動點擊「閱讀完整經文」，將前往第三方網站 <strong>Bible Gateway</strong>。上述第三方服務皆適用其各自之隱私權政策。若您主動點擊分享至 Facebook 或 Instagram，本站不載入任何 Meta 追蹤碼或 SDK，僅於點擊當下開啟對應社群網站或於本機匯出圖片檔案。</li>
       </ul>
@@ -126,7 +129,7 @@
       <p><strong>版權所有 開發者 Tom Chen（Copyright © 2026 光的旅程 JOURNEY IN LIGHT. All Rights Reserved.）</strong></p>
       <ul>
         <li>本網站所呈現之程式碼、介面設計、視覺排版、20 題探索題庫、16 種生命稱號與個性優勢／生活態度提醒導讀、4 個人生階段指南、365 則年度每日靈修導讀及分享圖卡版型，均由開發者 Tom Chen 製作與維護，受中華民國著作權法及國際相關著作權公約保護。</li>
-        <li>經文摘錄參考中文和合本聖經（CUV，公有領域）；導讀、默想問題與實踐建議均為本站自編。</li>
+        <li>經文摘錄參考中文和合本聖經（CUV，公有領域）與 World English Bible（WEB，公有領域）；導讀、默想問題與實踐建議均為本站自編。</li>
         <li>歡迎個人、家庭與教會小組於非商業目的下免費使用與分享；分享時請保留「光的旅程」站名與開發者署名。</li>
         <li>未經開發者事前書面同意，禁止重製、改作、公開傳輸、散布、轉售或用於收費課程／商業營利服務。</li>
         <li>MBTI® 為 The Myers-Briggs Company 之註冊商標；本站為獨立設計之非正式自我反思工具，與官方機構無隸屬關係。</li>
@@ -154,17 +157,73 @@
         </div>
       </div>
     </article>
+
+    <article class="prose-card" id="privacyArticleEn" hidden>
+      <div class="eyebrow">Transparent, Safe &amp; Local-First</div>
+      <h1>Privacy Policy, Copyright &amp; Disclaimer</h1>
+      <p class="fine">Last updated: December 29, 2026 · Developer / Site Maintainer: Tom Chen</p>
+
+      <div class="callout-warn">
+        <strong>Important Notice:</strong> Our personality reflection tool is an informal MBTI-concept guide for self-reflection—not a clinical psychological test, medical diagnosis, or substitute for pastoral care, and it cannot provide emergency crisis intervention. If you or someone close to you is experiencing severe distress, anxiety, depression, thoughts of self-harm, bullying, or domestic violence, please seek immediate professional help: in Taiwan call <strong>1925</strong> (Careline), <strong>1995</strong> (Lifeline), <strong>1980</strong> (Teacher Chang), <strong>113</strong> (Protection Hotline), or <strong>110 / 119</strong>; in the US/Canada call or text <strong>988</strong>, or contact your local emergency services.
+      </div>
+
+      <h2>1. Data Collection, Local Storage &amp; Third-Party Disclosures</h2>
+      <p><strong>Journey in Light</strong> values your quiet reading space and privacy. <strong>There is no backend database—your quiz answers and notes are never sent to our servers:</strong></p>
+      <ul>
+        <li>No account registration, email address, or personally identifiable information is required.</li>
+        <li>Your optional display name, quiz responses and result, life stage preference, language, font size, theme preference, auto-advance setting, daily reading check-ins, devotional journal entries, and discussion notes are stored solely inside your device's browser (<code>localStorage</code> key: <code>lightJourney.v1</code>; quiz draft and session Bible-link notice preference in <code>sessionStorage</code>: <code>lightJourney.quizDraft.v1</code>, <code>lightJourney.skipBibleNotice.v1</code>).</li>
+        <li>Unless you actively choose to copy a share link, share a guide/note, or download a text/image file, our code does not transmit your answers or notes (note: share link URL parameters are user-assembled previews, not private account credentials).</li>
+        <li><strong>Third-Party Services &amp; Zero Meta Tracking:</strong> This site is hosted on <strong>GitHub Pages</strong>, which may process standard connection logs (IP address, browser type, access time) under GitHub's privacy policy. Pages also load <strong>Google Fonts</strong> (a single family/weight: <code>Noto Serif TC: 600</code>). Clicking "Read full passage" opens <strong>Bible Gateway</strong> in a new tab under its own privacy policy. When you click share to Facebook or Instagram, we load <strong>zero Meta tracking pixels or SDKs</strong>—we simply open the destination share URL or generate an image locally in your browser.</li>
+      </ul>
+
+      <div class="btns" style="margin:18px 0 6px">
+        <button type="button" class="btn danger-ghost" id="clearAllPrivacyBtnEn">Clear All Local Data &amp; Preferences</button>
+        <a class="btn secondary small-btn" href="./?lang=en#daily">Go to Devotional Backup Tools</a>
+      </div>
+
+      <h2>2. Copyright Notice</h2>
+      <p><strong>© 2026 Journey in Light (光的旅程) · All Rights Reserved · Developer Tom Chen</strong></p>
+      <ul>
+        <li>The source code, interface design, visual layout, 20-question reflection set, 16 life title &amp; 5+5 practical guides, 4 life stage paths, 365 daily devotionals, and shareable card layouts are created and maintained by Tom Chen and protected under applicable copyright laws.</li>
+        <li>Scripture excerpts are adapted from the public-domain <strong>World English Bible (WEB)</strong> (English) and <strong>Chinese Union Version (CUV)</strong> (Traditional Chinese); all reflections, questions, and practical suggestions are original.</li>
+        <li>Individuals, families, and church small groups are welcome to use and share this site freely for non-commercial purposes (please keep the Journey in Light name and Tom Chen attribution).</li>
+        <li>Without prior written permission from the developer, reproducing, modifying, redistributing, reselling, scraping, or using this content in paid courses or commercial services is prohibited.</li>
+        <li>MBTI® is a registered trademark of The Myers-Briggs Company. This site is an independent informal reflection tool with no official affiliation.</li>
+      </ul>
+
+      <h2>3. Disclaimer</h2>
+      <ul>
+        <li><strong>Not Psychological or Medical Advice:</strong> The 20-question reflection offers general self-awareness only and cannot replace a licensed physician, psychologist, or counselor.</li>
+        <li><strong>Not Theological Authority:</strong> Life titles are reflective metaphors rather than biblical categories or measures of spiritual maturity; always read Scripture in full context and walk with your church community.</li>
+        <li><strong>Not for Sole High-Stakes Decisions:</strong> Do not use results to label others or as the sole basis for hiring, performance reviews, academics, marriage, or major financial decisions.</li>
+        <li><strong>Data Loss Risk:</strong> Clearing browser cache, using private browsing, or switching devices removes local data. We recommend regularly exporting a full <code>.json</code> backup (supports cross-device import) or <code>.txt</code> diary from the Daily Devotional page.</li>
+        <li><strong>Provided "As Is":</strong> This free site is provided as is without warranty of liability for browser compatibility or third-party platform changes.</li>
+      </ul>
+
+      <h2>4. Contact the Developer</h2>
+      <p>For Scripture corrections, suggestions, accessibility feedback, or licensing inquiries, please email Tom Chen:</p>
+      <div class="dialog-contact-box">
+        <div>
+          <strong>Email: tom77777tw@gmail.com</strong><br>
+          <span>Please include the page name and details (for urgent crises, please call 1925 / 1995 / 113 / 110 / 119 in Taiwan, 988 in the US/Canada, or local emergency services).</span>
+        </div>
+        <div class="btns">
+          <a class="mailto-link" href="mailto:tom77777tw@gmail.com?subject=Journey%20in%20Light%20%7C%20Feedback%20%26%20Contact">✉ Open Email App</a>
+          <button type="button" class="btn secondary small-btn" id="copyEmailPrivacyBtnEn">Copy Email Address</button>
+        </div>
+      </div>
+    </article>
   </main>
 
   <footer class="footer">
     <div class="footer-inner">
       <div class="footer-legal-band" style="border-top:0;padding-top:0">
-        <div class="footer-copyright">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</div>
+        <div class="footer-copyright" id="pFooterCopy">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</div>
         <div class="footer-links" style="justify-content:flex-start">
-          <a href="./">返回首頁</a>
-          <a href="./#explore">性格探索</a>
-          <a href="./#daily">每日靈修</a>
-          <a href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">聯絡站長：tom77777tw@gmail.com</a>
+          <a id="pFootHome" href="./">返回首頁</a>
+          <a id="pFootExplore" href="./#explore">性格探索</a>
+          <a id="pFootDaily" href="./#daily">每日靈修</a>
+          <a id="pFootMail" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">聯絡站長：tom77777tw@gmail.com</a>
         </div>
       </div>
     </div>
@@ -195,8 +254,14 @@
       }
     }
     const STORE_KEY = "lightJourney.v1";
-    const FONT_LABELS = { small: "小 · 94%", normal: "標準 · 100%", large: "偏大 · 112%", xlarge: "特大 · 125%" };
-    const THEME_LABELS = { light: "明亮模式", dark: "暗黑模式", system: "跟隨系統" };
+    const FONT_LABELS = {
+      zh: { small: "小 · 94%", normal: "標準 · 100%", large: "偏大 · 112%", xlarge: "特大 · 125%" },
+      en: { small: "Small · 94%", normal: "Normal · 100%", large: "Large · 112%", xlarge: "XL · 125%" }
+    };
+    const THEME_LABELS = {
+      zh: { light: "明亮模式", dark: "暗黑模式", system: "跟隨系統" },
+      en: { light: "Light Mode", dark: "Dark Mode", system: "Follow System" }
+    };
     const displayControl = document.getElementById("displayControl");
     const displayToggleBtn = document.getElementById("displayToggleBtn");
     const displayPanel = document.getElementById("displayPanel");
@@ -204,6 +269,7 @@
     const displayResetBtn = document.getElementById("displayResetBtn");
     const displayThemeLabel = document.getElementById("displayThemeLabel");
     const displayFontLabel = document.getElementById("displayFontLabel");
+    const langToggleBtn = document.getElementById("langToggleBtn");
     const mediaDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
     function readRawStore() {
@@ -216,9 +282,11 @@
     }
     function readPrefs() {
       const p = readRawStore().prefs || {};
-      const fontSize = FONT_LABELS[p.fontSize] ? p.fontSize : "normal";
-      const theme = THEME_LABELS[p.theme] ? p.theme : "light";
-      return { fontSize, theme, autoAdvance: p.autoAdvance !== false };
+      const fontSize = FONT_LABELS.zh[p.fontSize] ? p.fontSize : "normal";
+      const theme = THEME_LABELS.zh[p.theme] ? p.theme : "light";
+      const sq = new URLSearchParams(location.search).get("lang");
+      const lang = (sq === "en" || sq === "zh") ? sq : (p.lang === "en" ? "en" : "zh");
+      return { fontSize, theme, lang, autoAdvance: p.autoAdvance !== false };
     }
     function savePrefs(next) {
       const raw = readRawStore();
@@ -230,16 +298,64 @@
       return pref === "dark" ? "dark" : "light";
     }
     function applyDisplay(prefs = readPrefs()) {
+      const en = prefs.lang === "en";
+      document.documentElement.dataset.lang = prefs.lang;
+      document.documentElement.lang = en ? "en" : "zh-Hant-TW";
+      document.title = en ? "Privacy Policy, Copyright & Disclaimer | Journey in Light" : "隱私權政策、版權宣告與警語｜光的旅程";
+
+      document.getElementById("privacyArticleZh").hidden = en;
+      document.getElementById("privacyArticleEn").hidden = !en;
+      if (langToggleBtn) {
+        langToggleBtn.querySelector(".lang-btn-short").textContent = en ? "中文" : "EN";
+        langToggleBtn.setAttribute("aria-label", en ? "切換為繁體中文 / Switch to Traditional Chinese" : "Switch to English / 切換為英文");
+      }
+
+      document.getElementById("pSkipLink").textContent = en ? "Skip to main content" : "跳至主要內容";
+      document.getElementById("pBrandLink").setAttribute("aria-label", en ? "Return to Journey in Light Home" : "返回光的旅程首頁");
+      document.getElementById("pBrandLink").href = en ? "./?lang=en" : "./";
+      document.getElementById("pBackBtn").textContent = en ? "← Back Home" : "← 返回主站";
+      document.getElementById("pBackBtn").href = en ? "./?lang=en" : "./";
+      document.getElementById("displayToggleText").textContent = en ? "Display" : "顯示";
+      document.getElementById("displayPanelTitle").textContent = en ? "Display Settings" : "調整顯示";
+      document.getElementById("displayThemeGroupTitle").textContent = en ? "Appearance" : "外觀模式";
+      document.getElementById("displayFontGroupTitle").textContent = en ? "Text Size" : "文字大小";
+      document.getElementById("displayNoteText").textContent = en ? "Applies across the entire site. Saved locally in your browser." : "套用至全站所有頁面，僅保存於本機瀏覽器。";
+      displayResetBtn.textContent = en ? "Reset" : "恢復預設";
+
+      const tMap = en ? { light: "☀ Light", dark: "☾ Dark", system: "◐ System" } : { light: "☀ 明亮", dark: "☾ 暗黑", system: "◐ 系統" };
+      document.querySelectorAll("[data-set-theme]").forEach((el) => { el.textContent = tMap[el.dataset.setTheme]; });
+      const fMap = en
+        ? { small: "Sm<small>94%</small>", normal: "Std<small>100%</small>", large: "Lg<small>112%</small>", xlarge: "XL<small>125%</small>" }
+        : { small: "小<small>94%</small>", normal: "標準<small>100%</small>", large: "偏大<small>112%</small>", xlarge: "特大<small>125%</small>" };
+      document.querySelectorAll("[data-set-font]").forEach((el) => { el.innerHTML = fMap[el.dataset.setFont]; });
+
+      document.getElementById("pFooterCopy").textContent = en
+        ? "© 2026 Journey in Light (光的旅程) · All Rights Reserved · Developer Tom Chen"
+        : "© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）";
+      document.getElementById("pFootHome").textContent = en ? "Home" : "返回首頁";
+      document.getElementById("pFootHome").href = en ? "./?lang=en" : "./";
+      document.getElementById("pFootExplore").textContent = en ? "Personality" : "性格探索";
+      document.getElementById("pFootExplore").href = en ? "./?lang=en#explore" : "./#explore";
+      document.getElementById("pFootDaily").textContent = en ? "Devotionals" : "每日靈修";
+      document.getElementById("pFootDaily").href = en ? "./?lang=en#daily" : "./#daily";
+      document.getElementById("pFootMail").textContent = en ? "Contact: tom77777tw@gmail.com" : "聯絡站長：tom77777tw@gmail.com";
+      document.getElementById("pFootMail").href = en
+        ? "mailto:tom77777tw@gmail.com?subject=Journey%20in%20Light%20%7C%20Feedback%20%26%20Contact"
+        : "mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7";
+
       if (prefs.fontSize === "normal") delete document.documentElement.dataset.font;
       else document.documentElement.dataset.font = prefs.fontSize;
       const resolved = resolveTheme(prefs.theme);
       document.documentElement.dataset.theme = resolved;
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#0c1713" : "#0f3424");
+      const themeDict = THEME_LABELS[prefs.lang];
       if (displayThemeLabel) {
-        displayThemeLabel.textContent = prefs.theme === "system" ? `系統（${resolved === "dark" ? "暗黑" : "明亮"}）` : THEME_LABELS[prefs.theme];
+        displayThemeLabel.textContent = prefs.theme === "system"
+          ? (en ? `System (${resolved === "dark" ? "Dark" : "Light"})` : `系統（${resolved === "dark" ? "暗黑" : "明亮"}）`)
+          : themeDict[prefs.theme];
       }
-      if (displayFontLabel) displayFontLabel.textContent = FONT_LABELS[prefs.fontSize];
+      if (displayFontLabel) displayFontLabel.textContent = FONT_LABELS[prefs.lang][prefs.fontSize];
       document.querySelectorAll("[data-set-theme]").forEach((el) => {
         el.setAttribute("aria-checked", String(el.dataset.setTheme === prefs.theme));
       });
@@ -251,6 +367,21 @@
       if (!displayPanel || !displayToggleBtn) return;
       displayPanel.hidden = !open;
       displayToggleBtn.setAttribute("aria-expanded", String(open));
+    }
+    if (langToggleBtn) {
+      langToggleBtn.addEventListener("click", () => {
+        const cur = readPrefs();
+        const nextLang = cur.lang === "en" ? "zh" : "en";
+        const prefs = { ...cur, lang: nextLang };
+        savePrefs(prefs);
+        if (history.replaceState) {
+          const url = new URL(location.href);
+          url.searchParams.set("lang", nextLang);
+          history.replaceState(null, "", url.toString());
+        }
+        applyDisplay(prefs);
+        showToast(nextLang === "en" ? "Switched to English." : "已切換為繁體中文。");
+      });
     }
     if (displayToggleBtn && displayPanel) {
       displayToggleBtn.addEventListener("click", (e) => {
@@ -267,7 +398,7 @@
           const prefs = { ...readPrefs(), theme: tBtn.dataset.setTheme };
           savePrefs(prefs);
           applyDisplay(prefs);
-          showToast(`已切換為${THEME_LABELS[prefs.theme]}。`);
+          showToast(prefs.lang === "en" ? `Switched to ${THEME_LABELS.en[prefs.theme]}.` : `已切換為${THEME_LABELS.zh[prefs.theme]}。`);
           return;
         }
         const fBtn = e.target.closest("[data-set-font]");
@@ -275,14 +406,15 @@
           const prefs = { ...readPrefs(), fontSize: fBtn.dataset.setFont };
           savePrefs(prefs);
           applyDisplay(prefs);
-          showToast(`已將文字大小調整為「${FONT_LABELS[prefs.fontSize]}」。`);
+          showToast(prefs.lang === "en" ? `Text size set to ${FONT_LABELS.en[prefs.fontSize]}.` : `已將文字大小調整為「${FONT_LABELS.zh[prefs.fontSize]}」。`);
         }
       });
       displayResetBtn?.addEventListener("click", () => {
-        const prefs = { ...readPrefs(), theme: "light", fontSize: "normal" };
+        const cur = readPrefs();
+        const prefs = { ...cur, theme: "light", fontSize: "normal" };
         savePrefs(prefs);
         applyDisplay(prefs);
-        showToast("已恢復預設顯示設定（明亮模式 · 標準 100%）。");
+        showToast(prefs.lang === "en" ? "Display settings reset (Light Mode · Normal 100%)." : "已恢復預設顯示設定（明亮模式 · 標準 100%）。");
       });
       document.addEventListener("click", (e) => {
         if (!displayPanel.hidden && !displayControl.contains(e.target)) setPanelOpen(false);
@@ -302,16 +434,23 @@
     });
     applyDisplay();
 
-    document.getElementById("clearAllPrivacyBtn").addEventListener("click", () => {
-      if (!confirm("確定要清除此瀏覽器中《光的旅程》的所有探索結果、作答草稿、讀經打卡、靈修與討論筆記、字體大小與明暗模式偏好及本次瀏覽設定嗎？此操作無法復原。")) return;
+    function handleClearAll() {
+      const en = readPrefs().lang === "en";
+      const msg = en
+        ? "Clear all Journey in Light data stored in this browser (results, drafts, reading check-ins, devotional & discussion notes, display settings, and session preferences)? This cannot be undone."
+        : "確定要清除此瀏覽器中《光的旅程》的所有探索結果、作答草稿、讀經打卡、靈修與討論筆記、字體大小與明暗模式偏好及本次瀏覽設定嗎？此操作無法復原。";
+      if (!confirm(msg)) return;
       removePrefixedKeys(localStorage, "lightJourney.");
       removePrefixedKeys(sessionStorage, "lightJourney.");
-      applyDisplay({ fontSize: "normal", theme: "light", autoAdvance: true });
-      showToast("已完整清除所有本機紀錄與偏好設定。");
-    });
-    const copyBtn = document.getElementById("copyEmailPrivacyBtn");
+      applyDisplay({ fontSize: "normal", theme: "light", lang: en ? "en" : "zh", autoAdvance: true });
+      showToast(en ? "All local records and preferences have been cleared." : "已完整清除所有本機紀錄與偏好設定。");
+    }
+    document.getElementById("clearAllPrivacyBtn").addEventListener("click", handleClearAll);
+    document.getElementById("clearAllPrivacyBtnEn").addEventListener("click", handleClearAll);
+
     let copyTimer;
-    copyBtn.addEventListener("click", async () => {
+    async function handleCopyEmail(btnEl) {
+      const en = readPrefs().lang === "en";
       const email = "tom77777tw@gmail.com";
       try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -325,20 +464,22 @@
           document.execCommand("copy");
           t.remove();
         }
-        const orig = copyBtn.dataset.origLabel || copyBtn.textContent;
-        copyBtn.dataset.origLabel = orig;
-        copyBtn.dataset.copied = "true";
-        copyBtn.textContent = "✓ 已複製信箱";
+        const orig = btnEl.dataset.origLabel || btnEl.textContent;
+        btnEl.dataset.origLabel = orig;
+        btnEl.dataset.copied = "true";
+        btnEl.textContent = en ? "✓ Email Copied" : "✓ 已複製信箱";
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
-          copyBtn.textContent = orig;
-          delete copyBtn.dataset.copied;
+          btnEl.textContent = orig;
+          delete btnEl.dataset.copied;
         }, 2200);
-        showToast("已複製站長信箱：tom77777tw@gmail.com");
+        showToast(en ? "Copied email: tom77777tw@gmail.com" : "已複製站長信箱：tom77777tw@gmail.com");
       } catch {
-        showToast("請手動複製：tom77777tw@gmail.com");
+        showToast(en ? "Please copy manually: tom77777tw@gmail.com" : "請手動複製：tom77777tw@gmail.com");
       }
-    });
+    }
+    document.getElementById("copyEmailPrivacyBtn").addEventListener("click", function(){ handleCopyEmail(this); });
+    document.getElementById("copyEmailPrivacyBtnEn").addEventListener("click", function(){ handleCopyEmail(this); });
   </script>
 </body>
 </html>

@@ -13,14 +13,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
   <script>
-    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");}catch(e){}})();
+    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");var sq=new URLSearchParams(location.search).get("lang");var lg=(sq==="en"||sq==="zh")?sq:(p.lang==="en"?"en":"zh");document.documentElement.dataset.lang=lg;document.documentElement.lang=lg==="en"?"en":"zh-Hant-TW";}catch(e){}})();
   </script>
   <link rel="stylesheet" href="/JOURNEY-IN-LIGHT/styles.css">
 </head>
 <body>
   <header class="header">
     <div class="topbar">
-      <a class="brand" href="/JOURNEY-IN-LIGHT/" aria-label="光的旅程首頁">
+      <a class="brand" id="nfBrand" href="/JOURNEY-IN-LIGHT/" aria-label="光的旅程首頁">
         <img class="brand-lockup logo-light" src="/JOURNEY-IN-LIGHT/assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
         <img class="brand-lockup logo-dark" src="/JOURNEY-IN-LIGHT/assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
       </a>
@@ -31,15 +31,34 @@
     <section class="not-found-box">
       <img class="not-found-emblem" src="/JOURNEY-IN-LIGHT/assets/logo-192.png?v=2" alt="" aria-hidden="true" width="76" height="76">
       <div class="not-found-code">404</div>
-      <h1>這條路徑目前找不到頁面</h1>
-      <p class="muted" style="margin:14px 0 26px">可能是網址輸入有誤，或是頁面已調整位置。你可以先回到首頁，繼續你的性格探索與每日靈修。</p>
+      <h1 id="nfTitle">這條路徑目前找不到頁面</h1>
+      <p class="muted" id="nfDesc" style="margin:14px 0 26px">可能是網址輸入有誤，或是頁面已調整位置。你可以先回到首頁，繼續你的性格探索與每日靈修。</p>
       <div class="btns" style="justify-content:center">
-        <a class="btn" href="/JOURNEY-IN-LIGHT/">返回首頁</a>
-        <a class="btn secondary" href="/JOURNEY-IN-LIGHT/#daily">讀今日經文</a>
-        <a class="btn ghost" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E9%80%A3%E7%B5%90%E5%9B%9E%E5%A0%B1">回報站長</a>
+        <a class="btn" id="nfHome" href="/JOURNEY-IN-LIGHT/">返回首頁</a>
+        <a class="btn secondary" id="nfDaily" href="/JOURNEY-IN-LIGHT/#daily">讀今日經文</a>
+        <a class="btn ghost" id="nfReport" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E9%80%A3%E7%B5%90%E5%9B%9E%E5%A0%B1">回報站長</a>
       </div>
-      <p class="fine" style="margin:28px 0 0">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen · 聯絡站長：<a class="inline-text-link" href="mailto:tom77777tw@gmail.com">tom77777tw@gmail.com</a></p>
+      <p class="fine" id="nfFoot" style="margin:28px 0 0">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen · 聯絡站長：<a class="inline-text-link" href="mailto:tom77777tw@gmail.com">tom77777tw@gmail.com</a></p>
     </section>
   </main>
+  <script>
+    (function(){
+      if (document.documentElement.dataset.lang !== "en") return;
+      document.title = "Page Not Found | Journey in Light";
+      document.getElementById("nfBrand").setAttribute("aria-label", "Journey in Light Home");
+      document.getElementById("nfTitle").textContent = "We Couldn't Find That Page";
+      document.getElementById("nfDesc").textContent = "The link may be mistyped or the page may have moved. Head back home to continue your personality reflection and daily devotionals.";
+      var home = document.getElementById("nfHome");
+      home.textContent = "Back Home";
+      home.href = "/JOURNEY-IN-LIGHT/?lang=en";
+      var daily = document.getElementById("nfDaily");
+      daily.textContent = "Read Today's Verse";
+      daily.href = "/JOURNEY-IN-LIGHT/?lang=en#daily";
+      var rep = document.getElementById("nfReport");
+      rep.textContent = "Report Broken Link";
+      rep.href = "mailto:tom77777tw@gmail.com?subject=Journey%20in%20Light%20%7C%20Broken%20Link";
+      document.getElementById("nfFoot").innerHTML = '© 2026 Journey in Light (光的旅程) · All Rights Reserved · Tom Chen · Contact: <a class="inline-text-link" href="mailto:tom77777tw@gmail.com">tom77777tw@gmail.com</a>';
+    })();
+  </script>
 </body>
 </html>

@@ -9,6 +9,9 @@
   <meta name="author" content="Tom Chen">
   <meta name="copyright" content="Copyright © 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen">
   <link rel="canonical" href="https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/">
+  <link rel="alternate" hreflang="en" href="https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/en/">
+  <link rel="alternate" hreflang="x-default" href="https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/">
 
   <!-- Open Graph / Social Preview (1200x630) -->
   <meta property="og:type" content="website">
@@ -44,7 +47,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
   <script>
-    (function(){try{var p=(JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{}).prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");}catch(e){}})();
+    (function(){try{var raw=JSON.parse(localStorage.getItem("lightJourney.v1")||"null")||{};var p=raw.prefs||{};var f=p.fontSize;if(f==="small"||f==="large"||f==="xlarge")document.documentElement.dataset.font=f;var t=p.theme==="dark"||p.theme==="system"?p.theme:"light";var resolved=t==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=resolved;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",resolved==="dark"?"#0c1713":"#0f3424");var sq=new URLSearchParams(location.search).get("lang");var hq=location.hash.indexOf("?")>=0?new URLSearchParams(location.hash.slice(location.hash.indexOf("?")+1)).get("lang"):null;var lg=(sq==="en"||sq==="zh")?sq:(hq==="en"||hq==="zh")?hq:(p.lang==="en"?"en":"zh");document.documentElement.dataset.lang=lg;document.documentElement.lang=lg==="en"?"en":"zh-Hant-TW";}catch(e){}})();
   </script>
   <link rel="stylesheet" href="styles.css">
 
@@ -57,7 +60,7 @@
     "url": "https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/",
     "image": "https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/assets/og-cover.png?v=3",
     "logo": "https://tom77777tw-dotcom.github.io/JOURNEY-IN-LIGHT/assets/logo-icon.png?v=2",
-    "inLanguage": "zh-Hant-TW",
+    "inLanguage": ["zh-Hant-TW", "en"],
     "applicationCategory": "LifestyleApplication",
     "operatingSystem": "All",
     "description": "透過性格探索、聖經導讀與 365 則年度每日靈修，陪伴人生的每個季節。",
@@ -70,11 +73,11 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#app">跳至主要內容</a>
+  <a class="skip-link" id="skipLink" href="#app">跳至主要內容</a>
 
   <header class="header">
     <div class="topbar">
-      <a class="brand" href="#home" aria-label="光的旅程首頁">
+      <a class="brand" id="brandHomeLink" href="#home" aria-label="光的旅程首頁">
         <img class="brand-lockup logo-light" src="assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
         <img class="brand-lockup logo-dark" src="assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
       </a>
@@ -89,10 +92,13 @@
         </nav>
 
         <div class="header-tools">
+          <button type="button" class="tool-btn lang-tool-btn" id="langToggleBtn" aria-label="Switch to English / 切換為英文" title="切換語言 / Switch Language">
+            <span class="lang-btn-short" aria-hidden="true">EN</span>
+          </button>
           <div class="display-control" id="displayControl">
             <button type="button" class="tool-btn" id="displayToggleBtn" aria-haspopup="true" aria-expanded="false" aria-controls="displayPanel" aria-label="調整顯示：文字大小與明亮暗黑模式" title="調整顯示">
               <span aria-hidden="true">Aa</span>
-              <span class="tool-text">顯示</span>
+              <span class="tool-text" id="displayToggleText">顯示</span>
             </button>
             <div class="display-panel" id="displayPanel" role="dialog" aria-labelledby="displayPanelTitle" hidden>
               <div class="display-panel-head">
@@ -101,10 +107,10 @@
               </div>
               <div class="display-group">
                 <div class="display-group-label">
-                  <span>外觀模式</span>
+                  <span id="displayThemeGroupTitle">外觀模式</span>
                   <span class="display-current-value" id="displayThemeLabel">明亮模式</span>
                 </div>
-                <div class="display-segmented cols-3" role="radiogroup" aria-label="外觀模式">
+                <div class="display-segmented cols-3" role="radiogroup" id="displayThemeGroup" aria-label="外觀模式">
                   <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-theme="light">☀ 明亮</button>
                   <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="dark">☾ 暗黑</button>
                   <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-theme="system">◐ 系統</button>
@@ -112,10 +118,10 @@
               </div>
               <div class="display-group">
                 <div class="display-group-label">
-                  <span>文字大小</span>
+                  <span id="displayFontGroupTitle">文字大小</span>
                   <span class="display-current-value" id="displayFontLabel">標準 · 100%</span>
                 </div>
-                <div class="display-segmented cols-4" role="radiogroup" aria-label="文字大小">
+                <div class="display-segmented cols-4" role="radiogroup" id="displayFontGroup" aria-label="文字大小">
                   <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="small">小<small>94%</small></button>
                   <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-font="normal">標準<small>100%</small></button>
                   <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-font="large">偏大<small>112%</small></button>
@@ -123,14 +129,14 @@
                 </div>
               </div>
               <div class="display-panel-foot">
-                <span class="display-note">套用至全站所有頁面，僅保存於本機瀏覽器。</span>
+                <span class="display-note" id="displayNoteText">套用至全站所有頁面，僅保存於本機瀏覽器。</span>
                 <button type="button" class="display-reset-btn" id="displayResetBtn">恢復預設</button>
               </div>
             </div>
           </div>
-          <button type="button" class="tool-btn" data-open-legal="disclaimer" aria-label="開啟關於、版權宣告、警語與聯絡站長">
+          <button type="button" class="tool-btn" id="legalToolBtn" data-open-legal="disclaimer" aria-label="開啟關於、版權宣告、警語與聯絡站長">
             <span aria-hidden="true">ⓘ</span>
-            <span class="tool-text">聲明</span>
+            <span class="tool-text" id="legalToolText">聲明</span>
           </button>
           <button type="button" class="menu-toggle" aria-label="開啟導覽選單" aria-expanded="false" aria-controls="nav">☰</button>
         </div>
@@ -168,27 +174,27 @@
     <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <a class="brand footer-brand" href="#home" aria-label="光的旅程首頁">
+          <a class="brand footer-brand" id="footerBrandLink" href="#home" aria-label="光的旅程首頁">
             <img class="footer-brand-lockup logo-light" src="assets/logo-full.png?v=2" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
             <img class="footer-brand-lockup logo-dark" src="assets/logo-full-dark.png?v=1" alt="光的旅程 JOURNEY IN LIGHT" width="155" height="46">
           </a>
-          <p class="footer-mission">願你的每一天，都在真理與恩典中認識自己、穩步成長。</p>
-          <p class="footer-privacy">隱私說明：測驗與筆記僅存於本機瀏覽器，不送出至本站伺服器；網頁託管（GitHub Pages）與字型載入（Google Fonts）另依第三方隱私政策，詳見 <a class="inline-text-link" href="privacy.html">隱私權政策</a>。</p>
+          <p class="footer-mission" id="footerMission">願你的每一天，都在真理與恩典中認識自己、穩步成長。</p>
+          <p class="footer-privacy" id="footerPrivacy">隱私說明：測驗與筆記僅存於本機瀏覽器，不送出至本站伺服器；網頁託管（GitHub Pages）與字型載入（Google Fonts）另依第三方隱私政策，詳見 <a class="inline-text-link" href="privacy.html">隱私權政策</a>。</p>
         </div>
 
         <div class="footer-nav-col">
-          <div class="footer-links" aria-label="網站頁面連結">
-            <a href="#home">首頁</a>
-            <a href="#explore">性格探索</a>
-            <a href="#daily">每日靈修</a>
-            <a href="#discuss">一起討論</a>
-            <a href="#result">我的導讀</a>
+          <div class="footer-links" id="footerPageLinks" aria-label="網站頁面連結">
+            <a href="#home" data-footer-page="home">首頁</a>
+            <a href="#explore" data-footer-page="explore">性格探索</a>
+            <a href="#daily" data-footer-page="daily">每日靈修</a>
+            <a href="#discuss" data-footer-page="discuss">一起討論</a>
+            <a href="#result" data-footer-page="result">我的導讀</a>
           </div>
-          <div class="footer-links" aria-label="網站聲明與資料管理">
+          <div class="footer-links" id="footerLegalLinks" aria-label="網站聲明與資料管理">
             <button type="button" data-open-legal="about">關於本站</button>
             <button type="button" data-open-legal="copyright">版權宣告</button>
             <button type="button" data-open-legal="disclaimer">警語與免責聲明</button>
-            <a href="privacy.html">隱私權政策</a>
+            <a href="privacy.html" id="footerPrivacyLink">隱私權政策</a>
             <button type="button" class="footer-clear-btn" id="clearLocalDataBtn">清除所有本機資料</button>
           </div>
         </div>
@@ -196,21 +202,21 @@
 
       <div class="footer-contact-strip">
         <div class="footer-contact-info">
-          <strong>聯絡站長｜開發者 Tom Chen</strong>
-          <span>經文勘誤、使用建議、小組非商業使用或版權授權洽詢，歡迎來信。</span>
+          <strong id="footerContactHeading">聯絡站長｜開發者 Tom Chen</strong>
+          <span id="footerContactDesc">經文勘誤、使用建議、小組非商業使用或版權授權洽詢，歡迎來信。</span>
         </div>
         <div class="footer-contact-actions">
-          <a class="mailto-link" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">
+          <a class="mailto-link" id="footerMailtoLink" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">
             ✉ 聯絡站長：tom77777tw@gmail.com
           </a>
-          <button type="button" class="btn secondary small-btn" data-copy-email="tom77777tw@gmail.com">複製信箱</button>
-          <button type="button" class="btn ghost small-btn" data-open-legal="contact">聯絡說明</button>
+          <button type="button" class="btn secondary small-btn" id="footerCopyEmailBtn" data-copy-email="tom77777tw@gmail.com">複製信箱</button>
+          <button type="button" class="btn ghost small-btn" id="footerContactInfoBtn" data-open-legal="contact">聯絡說明</button>
         </div>
       </div>
 
       <div class="footer-legal-band">
-        <div class="footer-copyright">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</div>
-        <div class="footer-warning">
+        <div class="footer-copyright" id="footerCopyright">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 開發者 Tom Chen（All Rights Reserved.）</div>
+        <div class="footer-warning" id="footerWarning">
           <strong>【警語】</strong>本站性格探索為非正式 MBTI 概念自我反思工具，並非標準化心理測驗、臨床心理評估、醫療診斷或教會牧養之替代；經文摘錄參考中文和合本（CUV），導讀與討論題均為本站自編，請勿用於貼標籤或重大決策唯一依據。若您或親友正面臨嚴重情緒困擾、身心危機或安全威脅，請優先聯繫專業協助（台灣地區：<strong>1925</strong> 安心專線、<strong>1995</strong> 生命線、<strong>1980</strong> 張老師、<strong>113</strong> 保護專線、<strong>110 / 119</strong>）。
         </div>
       </div>
@@ -224,7 +230,7 @@
         <h2 id="dialogTitle">關於《光的旅程》</h2>
         <button type="button" class="dialog-close" id="closeDialogX" aria-label="關閉視窗">×</button>
       </div>
-      <div class="dialog-tabs" role="tablist" aria-label="網站資訊與聲明分頁">
+      <div class="dialog-tabs" id="legalDialogTabs" role="tablist" aria-label="網站資訊與聲明分頁">
         <button type="button" class="dialog-tab active" role="tab" aria-selected="true" data-legal-tab="about">關於本站</button>
         <button type="button" class="dialog-tab" role="tab" aria-selected="false" data-legal-tab="copyright">版權宣告</button>
         <button type="button" class="dialog-tab" role="tab" aria-selected="false" data-legal-tab="disclaimer">警語與免責聲明</button>
@@ -232,7 +238,7 @@
       </div>
       <div class="dialog-body" id="dialogBody"></div>
       <div class="dialog-foot">
-        <small>© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen</small>
+        <small id="legalDialogFoot">© 2026 光的旅程 JOURNEY IN LIGHT · 版權所有 Tom Chen</small>
         <button type="button" class="btn small-btn" id="closeDialogBtn">了解了</button>
       </div>
     </div>
@@ -264,19 +270,19 @@
       </div>
       <div class="dialog-body">
         <div class="bible-ref-banner">
-          <span>查閱經文</span>
+          <span id="bibleRefBannerLabel">查閱經文</span>
           <strong id="bibleDialogRef"></strong>
         </div>
         <p id="bibleDialogDesc" style="margin:0;color:var(--muted)">
           您即將離開《光的旅程》，於新分頁前往第三方網站 <strong>Bible Gateway</strong>（中文和合本 CUV）。此外部連結僅為方便您即時線上查閱完整章節，本站與該外部網站無隸屬關係，其版面內容與隱私權政策皆由該網站獨立管理。
         </p>
         <div class="bible-hand-tip">
-          <strong>📖 邀請您翻閱手邊的聖經，更能深入研讀</strong>
-          <p>若您手邊有實體聖經或習慣使用的讀經工具，非常鼓勵您直接翻開 <strong id="bibleDialogRefInline"></strong> 的前後上下文，搭配紙筆劃記與靜默禱告，往往更能安靜、深入地領受神話語的整全脈絡。</p>
+          <strong id="bibleTipHeading">📖 邀請您翻閱手邊的聖經，更能深入研讀</strong>
+          <p id="bibleTipBody">若您手邊有實體聖經或習慣使用的讀經工具，非常鼓勵您直接翻開 <strong id="bibleDialogRefInline"></strong> 的前後上下文，搭配紙筆劃記與靜默禱告，往往更能安靜、深入地領受神話語的整全脈絡。</p>
         </div>
         <label class="toggle-switch bible-skip-toggle">
           <input type="checkbox" id="bibleSkipSession">
-          <span>本次瀏覽直接前往外部網站，不再顯示此提醒</span>
+          <span id="bibleSkipLabel">本次瀏覽直接前往外部網站，不再顯示此提醒</span>
         </label>
       </div>
       <div class="dialog-foot bible-dialog-foot">
@@ -299,7 +305,7 @@
       <div class="dialog-body">
         <div class="share-modal-grid">
           <div class="share-preview-col">
-            <div class="display-segmented cols-2 share-format-switch" role="radiogroup" aria-label="選擇分享圖卡比例">
+            <div class="display-segmented cols-2 share-format-switch" role="radiogroup" id="shareFormatGroup" aria-label="選擇分享圖卡比例">
               <button type="button" class="seg-btn" role="radio" aria-checked="true" data-share-format="story">IG 限動<small>9:16</small></button>
               <button type="button" class="seg-btn" role="radio" aria-checked="false" data-share-format="post">IG / FB 貼文<small>4:5</small></button>
             </div>
@@ -311,12 +317,12 @@
           </div>
 
           <div class="share-actions-col">
-            <section class="share-channel-card channel-ig" aria-label="Instagram 分享">
+            <section class="share-channel-card channel-ig" id="shareIgSection" aria-label="Instagram 分享">
               <div class="share-channel-head">
                 <span class="share-channel-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
                 </span>
-                <strong>Instagram 限動／貼文</strong>
+                <strong id="shareIgHeading">Instagram 限動／貼文</strong>
               </div>
               <p class="share-channel-hint" id="shareIgHint">IG 網頁不支援直接帶圖發文；點擊下方即可一次下載高畫質圖卡並複製推薦文案。</p>
               <div class="share-channel-btns">
@@ -329,12 +335,12 @@
               </div>
             </section>
 
-            <section class="share-channel-card channel-fb" aria-label="Facebook 分享">
+            <section class="share-channel-card channel-fb" id="shareFbSection" aria-label="Facebook 分享">
               <div class="share-channel-head">
                 <span class="share-channel-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
                 </span>
-                <strong>Facebook 動態／圖卡</strong>
+                <strong id="shareFbHeading">Facebook 動態／圖卡</strong>
               </div>
               <p class="share-channel-hint" id="shareFbHint">將開啟 Facebook 分享視窗顯示專屬封面預覽卡，並自動複製貼文文案方便直接貼上。</p>
               <div class="share-channel-btns">
@@ -344,7 +350,7 @@
             </section>
 
             <div class="share-caption-box">
-              <label class="form-label" for="shareCaptionPreview" style="margin-top:0">推薦社群文案（含標籤與連結）</label>
+              <label class="form-label" id="shareCaptionLabel" for="shareCaptionPreview" style="margin-top:0">推薦社群文案（含標籤與連結）</label>
               <textarea id="shareCaptionPreview" class="field share-caption-textarea" rows="3" readonly></textarea>
               <div class="share-other-btns">
                 <button type="button" class="btn secondary small-btn" id="shareCopyCaptionBtn">複製社群文案</button>
@@ -356,7 +362,7 @@
         </div>
       </div>
       <div class="dialog-foot">
-        <small>零追蹤設計：本站不載入 Meta 追蹤碼，僅於點擊後開啟分享視窗或於本機匯出圖卡。</small>
+        <small id="shareDialogFoot">零追蹤設計：本站不載入 Meta 追蹤碼，僅於點擊後開啟分享視窗或於本機匯出圖卡。</small>
         <button type="button" class="btn small-btn" id="shareDialogCloseBtn">完成關閉</button>
       </div>
     </div>
@@ -365,7 +371,9 @@
   <div id="toast" role="status" aria-live="polite" class="toast"></div>
 
   <script src="devotionals.js"></script>
+  <script src="devotionals-en.js"></script>
   <script src="data.js"></script>
+  <script src="data-en.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 
 ## 核心特色
 
+- **中英雙語切換（繁體中文 / English）**：首頁主視覺區與頁首工具列提供一鍵切換，完整涵蓋 20 題探索、16 種生命稱號與 5+5 指南、365 則年度靈修（World English Bible WEB 風格）、IG / FB 英文圖卡排版、隱私政策頁與 404 頁面，並支援 `?lang=en`／`en/` 入口連結。
 - **寧靜晨光編輯系 UI/UX**：暖羊皮紙底色搭配深森綠與微光金點綴，全站配色實測達 WCAG AA+ 對比度（含暗黑模式金字與 `forced-colors` 高對比無障礙支援），觸控目標皆 `>= 44px`；僅載入單一 Google Font 字重（`Noto Serif TC: 600`，與 `h1`/`h2` 及匯出圖卡字重一致），支援頁首「**Aa 顯示**」設定面板（4 段文字大小 94%–125% × 全站明亮／暗黑／跟隨系統模式）、**加入主畫面（PWA Manifest）**與列印／另存 PDF 樣式。
 - **明確的錯誤路徑提示**：無法辨識的 Hash 路徑（例如 `#guide`）會顯示友善的「找不到此頁」指引畫面，不再靜默跳回首頁。
 - **流暢的 20 題性格探索**：
@@ -61,15 +62,18 @@ journey-in-light/
 │   ├── favicon.png          # 128×128 網站圖示
 │   ├── favicon-32.png       # 32×32 分頁圖示
 │   └── apple-touch-icon.png # 180×180 iOS 主畫面圖示
-├── share/                   # 16 個靜態類型分享頁（istj.html–entj.html，獨立 OG/Twitter/canonical）
+├── en/                      # 英文版入口與專屬 OG 預覽頁（en/index.html）
+├── share/                   # 16 個靜態類型分享頁（istj.html–entj.html，獨立 OG/Twitter/canonical，支援 lang 轉傳）
 ├── manifest.webmanifest     # PWA 加入主畫面設定檔
 ├── index.html               # 主站入口、SEO / OG / JSON-LD、頁首／頁尾與互動視窗
-├── privacy.html             # 獨立隱私權政策、OG 標籤、版權宣告、警語與聯絡站長頁
-├── 404.html                 # 繁體中文 404 頁面（絕對路徑、noindex）
+├── privacy.html             # 獨立中英雙語隱私權政策、OG 標籤、版權宣告、警語與聯絡站長頁
+├── 404.html                 # 雙語 404 頁面（絕對路徑、noindex）
 ├── styles.css               # 寧靜晨光／夜間聖殿 CSS 設計系統（WCAG AA+、forced-colors、>=44px）
-├── devotionals.js           # 365 則年度每日靈修資料庫與 12 大主題單元
-├── data.js                  # 站台資訊、4 階段、16 型稱號與 5+5 提醒、20 題庫與法律文案
-├── app.js                   # Hash 路由、測驗引擎、計分透明、JSON 匯出匯入與圖卡匯出
+├── devotionals.js           # 365 則年度每日靈修資料庫（繁中 CUV）與 12 大主題單元
+├── devotionals-en.js        # 365 則年度每日靈修資料庫（英文 WEB 風格）與 12 大主題單元
+├── data.js                  # 繁中核心資料（站台、4 階段、16 型與 5+5、20 題庫、法律文案）
+├── data-en.js               # 英文核心資料（站台、4 階段、16 型與 5+5、20 題庫、法律文案）
+├── app.js                   # 雙語引擎、Hash 路由、測驗引擎、計分透明、JSON 匯出匯入與雙比例圖卡匯出
 ├── server.js                # 零相依性 Node.js 靜態檔案伺服器（可選）
 ├── package.json             # 啟動腳本設定（npm start）
 ├── robots.txt               # 爬蟲規則與 Sitemap 指引（附子路徑說明）

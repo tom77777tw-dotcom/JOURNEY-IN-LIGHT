@@ -59,6 +59,8 @@
           if (st && ["student", "youth", "midlife", "senior"].indexOf(st) !== -1) params.set("stage", st);
           var nm = (q.get("name") || "").trim().slice(0, 30);
           if (nm) params.set("name", nm);
+          var lg = q.get("lang");
+          if (lg === "en" || lg === "zh") params.set("lang", lg);
           location.replace("../#result?" + params.toString());
         }
       } catch (e) {}

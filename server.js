@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
     pathname = pathname.slice(BASE_PREFIX.length);
   }
 
-  if (pathname === "/") pathname = "/index.html";
+  if (pathname.endsWith("/")) pathname += "index.html";
   if (BLOCKED_FILES.has(pathname) || pathname.startsWith("/.")) {
     serve404(req, res);
     return;
@@ -73,12 +73,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  fs.stat(safePath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      serve404(req, res);
-      return;
-    }
-    const ext = path.extname(safePath).toLowerCase();
+  const sendFile = (filePath, stat) => {
+    const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || "application/octet-stream";
     const isAsset = pathname.startsWith("/assets/");
     res.writeHead(200, {
@@ -92,7 +88,34 @@ const server = http.createServer((req, res) => {
       res.end();
       return;
     }
-    fs.createReadStream(safePath).pipe(res);
+    fs.createReadStream(filePath).pipe(res);
+  };
+
+  fs.stat(safePath, (err, stat) => {
+    if (err) {
+      serve404(req, res);
+      return;
+    }
+    if (stat.isDirectory()) {
+      const indexPath = path.resolve(safePath, "index.html");
+      if (!indexPath.startsWith(ROOT_DIR + path.sep)) {
+        serve404(req, res);
+        return;
+      }
+      fs.stat(indexPath, (idxErr, idxStat) => {
+        if (idxErr || !idxStat.isFile()) {
+          serve404(req, res);
+          return;
+        }
+        sendFile(indexPath, idxStat);
+      });
+      return;
+    }
+    if (!stat.isFile()) {
+      serve404(req, res);
+      return;
+    }
+    sendFile(safePath, stat);
   });
 });
 

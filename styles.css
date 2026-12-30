@@ -3985,6 +3985,92 @@ html[data-font="xlarge"] .topbar .profile-nav {
 }
 
 /* ==========================================================================
+   Bilingual Mode (Traditional Chinese / English) & Language Switcher
+   ========================================================================== */
+html[data-lang="en"] {
+  --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif TC", serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html[data-lang="en"] .eyebrow,
+html[data-lang="en"] .label {
+  letter-spacing: 0.11em;
+}
+
+.hero-eyebrow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.lang-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--cream-soft);
+  border: 1px solid var(--line-strong);
+  flex-shrink: 0;
+}
+
+.lang-pill-btn {
+  min-height: 44px;
+  min-width: 50px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-pill-btn:hover {
+  color: var(--forest);
+  background: var(--sage);
+}
+
+.lang-pill-btn[aria-pressed="true"] {
+  background: var(--btn-bg);
+  color: #fff;
+}
+
+.lang-tool-btn {
+  font-family: var(--font-latin);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0 10px;
+  min-width: 44px;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .brand-lockup {
+    height: 36px;
+  }
+
+  .header-tools {
+    gap: 6px;
+  }
+
+  .lang-tool-btn {
+    padding: 0 8px;
+  }
+}
+
+/* ==========================================================================
    Windows High Contrast / Forced Colors Accessibility Mode
    ========================================================================== */
 @media (forced-colors: active) {
@@ -4018,7 +4104,8 @@ html[data-font="xlarge"] .topbar .profile-nav {
   .tag,
   .share-channel-card,
   .share-preview-stage,
-  .share-caption-box {
+  .share-caption-box,
+  .lang-pill-group {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
     color: CanvasText !important;
@@ -4043,6 +4130,7 @@ html[data-font="xlarge"] .topbar .profile-nav {
   .stage-pill,
   .neighbor-chip,
   .tool-btn,
+  .lang-pill-btn,
   .date-button,
   .rhythm-day,
   .display-reset-btn,
@@ -4054,6 +4142,7 @@ html[data-font="xlarge"] .topbar .profile-nav {
 
   .btn:not(.secondary):not(.ghost):not(.danger-ghost),
   .seg-btn[aria-checked="true"],
+  .lang-pill-btn[aria-pressed="true"],
   .unit-tab.active,
   .topic-selector button.active,
   .stage-pill.active,
