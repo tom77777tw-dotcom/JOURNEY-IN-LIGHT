@@ -267,6 +267,7 @@ function applyLanguageChrome() {
     fMail.href = mailtoHref();
     fMail.textContent = en ? "✉ Email: tom77777tw@gmail.com" : "✉ 聯絡站長：tom77777tw@gmail.com";
   }
+  setAttr("footerAboutTomLink", "aria-label", "前往 Tom Chen 個人網站（開新分頁）", "Visit Tom Chen's website (opens in a new tab)");
   setText("footerCopyEmailBtn", "複製信箱", "Copy Email");
   setText("footerContactInfoBtn", "聯絡說明", "Contact Info");
   setText("footerCopyright", SITE_META.copyrightLine, curSiteMeta().copyrightLine);
@@ -3583,6 +3584,7 @@ function renderLegalTab(tabKey) {
         </div>
         <div class="btns">
           <a class="mailto-link" href="${mailtoHref()}">${t("✉ 開啟郵件軟體寄信給站長", "✉ Open Email App")}</a>
+          <a class="btn secondary small-btn" href="${esc(meta.authorUrl || "https://tom77777tw-dotcom.github.io/tomchen/")}" target="_blank" rel="noopener noreferrer" aria-label="${t("前往 Tom Chen 個人網站（開新分頁）", "Visit Tom Chen's website (opens in a new tab)")}">About Tom ↗</a>
           <button type="button" class="btn secondary small-btn" data-copy-email="${esc(meta.contactEmail)}">${t("複製站長信箱", "Copy Email")}</button>
         </div>
       </div>

@@ -12,6 +12,7 @@ const SITE_META = {
   tagline: "性格 × 聖經 × 人生",
   subtitle: "透過性格探索、聖經導讀與每日靈修，陪伴人生的每個季節。",
   developer: "Tom Chen",
+  authorUrl: "https://tom77777tw-dotcom.github.io/tomchen/",
   contactEmail: "tom77777tw@gmail.com",
   contactSubject: "光的旅程｜網站建議與聯絡站長",
   year: "2026",

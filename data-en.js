@@ -15,6 +15,7 @@ const SITE_META_EN = {
   tagline: "Personality × Scripture × Life",
   subtitle: "Walking through every season of life with personality reflection, Scripture guidance, and daily devotionals.",
   developer: "Tom Chen",
+  authorUrl: "https://tom77777tw-dotcom.github.io/tomchen/",
   contactEmail: "tom77777tw@gmail.com",
   contactSubject: "Journey in Light | Feedback & Contact",
   year: "2026",

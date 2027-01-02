@@ -224,6 +224,7 @@
           <a id="pFootExplore" href="./#explore">性格探索</a>
           <a id="pFootDaily" href="./#daily">每日靈修</a>
           <a id="pFootMail" href="mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7">聯絡站長：tom77777tw@gmail.com</a>
+          <a id="pFootAboutTom" href="https://tom77777tw-dotcom.github.io/tomchen/" target="_blank" rel="noopener noreferrer" aria-label="前往 Tom Chen 個人網站（開新分頁）">About Tom ↗</a>
         </div>
       </div>
     </div>
@@ -342,6 +343,8 @@
       document.getElementById("pFootMail").href = en
         ? "mailto:tom77777tw@gmail.com?subject=Journey%20in%20Light%20%7C%20Feedback%20%26%20Contact"
         : "mailto:tom77777tw@gmail.com?subject=%E5%85%89%E7%9A%84%E6%97%85%E7%A8%8B%EF%BD%9C%E7%B6%B2%E7%AB%99%E5%BB%BA%E8%AD%B0%E8%88%87%E8%81%AF%E7%B5%A1%E7%AB%99%E9%95%B7";
+      const pAboutTom = document.getElementById("pFootAboutTom");
+      if (pAboutTom) pAboutTom.setAttribute("aria-label", en ? "Visit Tom Chen's website (opens in a new tab)" : "前往 Tom Chen 個人網站（開新分頁）");
 
       if (prefs.fontSize === "normal") delete document.documentElement.dataset.font;
       else document.documentElement.dataset.font = prefs.fontSize;
